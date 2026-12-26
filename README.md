@@ -12,6 +12,8 @@ A native macOS app that scans paper documents on your network scanner. It turns 
 
 The app needs no server, no cloud storage and no account. Your documents stay on your Mac unless you choose cloud recognition with Claude.
 
+Scan to me is the sister app of [PDF to me](https://github.com/Hank1210/pdf-to-me) and [Pic to me](https://github.com/Hank1210/pic-to-me).
+
 ## Features
 
 - **Scan over Wi-Fi.** The app speaks eSCL (AirScan) over HTTPS. It works with the flatbed and with the automatic document feeder (ADF).
