@@ -93,8 +93,7 @@ The app is not notarized. The steps below build it yourself; you can also instal
 
 1. Build the app (see [Building from source](#building-from-source)). If you received a zip instead, unpack it.
 2. Move "Scan to me" into Applications.
-3. Open the app. macOS will say it cannot verify the developer.
-4. Go to System Settings → Privacy & Security and click "Open Anyway".
+3. Open the app. If macOS blocks it, see [If macOS does not open the app](#if-macos-does-not-open-the-app).
 
 The setup assistant then walks you through four steps:
 1. Choose the language and the scanner, then make a test scan. The scanner's certificate is pinned at this point.
@@ -103,6 +102,32 @@ The setup assistant then walks you through four steps:
 4. Set up file names and document types.
 
 You can change everything later in Settings (⌘,).
+
+### If macOS does not open the app
+
+The first time you open the app, macOS usually shows this message:
+
+> Apple could not verify "Scan to me" is free of malware that may harm your Mac or compromise your privacy.
+
+This does not mean that malware was found. Apple has not checked the app because it is not notarized. To open it anyway:
+
+1. Click "Done" in the message, not "Move to Trash".
+2. Open System Settings → Privacy & Security and scroll down to "Security".
+3. Next to the note about "Scan to me", click "Open Anyway" and confirm with your password or Touch ID.
+4. If the message appears again, click "Open Anyway" there.
+
+**Deutsch:** Beim ersten Öffnen erscheint meist diese Meldung:
+
+> Apple konnte nicht überprüfen, ob „Scan to me“ frei von Schadsoftware ist, die deinen Mac beschädigen oder deine
+> Privatsphäre verletzen kann.
+
+Das bedeutet nicht, dass Schadsoftware gefunden wurde. Apple hat die App nur nicht geprüft, weil sie nicht notarisiert
+ist. So öffnen Sie sie trotzdem:
+
+1. Klicken Sie in der Meldung auf „Fertig“, nicht auf „In den Papierkorb legen“.
+2. Öffnen Sie „Systemeinstellungen → Datenschutz & Sicherheit“ und scrollen Sie nach unten zu „Sicherheit“.
+3. Klicken Sie neben dem Hinweis zu „Scan to me“ auf „Dennoch öffnen“ und bestätigen Sie mit Ihrem Passwort oder Touch ID.
+4. Falls die Meldung noch einmal erscheint, klicken Sie dort auf „Dennoch öffnen“.
 
 ## Privacy and security
 
@@ -117,6 +142,8 @@ You can change everything later in Settings (⌘,).
 - **Diagnostic log.** The log at `~/Library/Logs/Scan-to-me/scanner.log` records requests and status codes. It never records document content.
 
 ## Troubleshooting
+
+- **"Scan to me" cannot be opened.** The app is not notarized. See [If macOS does not open the app](#if-macos-does-not-open-the-app).
 
 - **No scanner found.** Make sure the Mac is on the same network. Then enter the scanner's address by hand, for example `EPSON123456.local` or its IP address.
 
