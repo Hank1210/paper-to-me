@@ -91,7 +91,7 @@ public enum JobStoreError: Error, LocalizedError, Equatable {
     }
 }
 
-/// Speichert Aufträge unter `~/Library/Application Support/Scan-to-me/Auftraege/<uuid>/`:
+/// Speichert Aufträge unter `~/Library/Application Support/Paper-to-me/Auftraege/<uuid>/`:
 /// `job.json` und je Seite `seite-001.jpg` usw. Jede Seite wird sofort geschrieben, damit nach einem Absturz
 /// nichts verloren ist. Seiten werden nie gelöscht, nur ausgeschlossen; gelöscht wird nur ein ganzer Auftrag.
 public final class JobStore: @unchecked Sendable {
@@ -101,7 +101,7 @@ public final class JobStore: @unchecked Sendable {
 
     public static var defaultRoot: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Scan-to-me/Auftraege", isDirectory: true)
+            .appendingPathComponent("Paper-to-me/Auftraege", isDirectory: true)
     }
 
     public init(root: URL = JobStore.defaultRoot) {

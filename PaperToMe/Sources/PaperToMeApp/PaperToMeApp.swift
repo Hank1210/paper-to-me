@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @main
-struct ScanToMeApp: App {
+struct PaperToMeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model: AppModel
     @StateObject private var scan: ScanModel
@@ -14,7 +14,7 @@ struct ScanToMeApp: App {
     }
 
     var body: some Scene {
-        Window("Scan to me", id: "main") {
+        Window("Paper to me", id: "main") {
             MainView()
                 .environmentObject(model)
                 .environmentObject(scan)

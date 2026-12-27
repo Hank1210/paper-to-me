@@ -2,11 +2,12 @@
 STARTTEST-fremder-Mac.md
 KONZEPT-Scan-to-me.md
 PLAN.md
+NAMENSPRUEFUNG.md
 
 # Build-Ergebnisse
-ScanToMe/.build/
-ScanToMe/build
-ScanToMe/build.noindex/
+PaperToMe/.build/
+PaperToMe/build
+PaperToMe/build.noindex/
 *.zip
 
 # Swift Package Manager / Xcode

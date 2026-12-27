@@ -32,11 +32,11 @@ public struct BatchFiler: Sendable {
     }
 
     public func metadata(_ proposal: DocumentProposal?, name: String) -> PDFMetadata {
-        guard let proposal else { return PDFMetadata(title: name, keywords: ["Scan to me"]) }
+        guard let proposal else { return PDFMetadata(title: name, keywords: ["Paper to me"]) }
         return PDFMetadata(title: proposal.title.isEmpty ? name : proposal.title,
                            author: proposal.sender.isEmpty ? nil : proposal.sender,
                            subject: typeTitles[proposal.typeCode],
-                           keywords: [DocumentTypes.displayCode(proposal.typeCode), "Scan to me"])
+                           keywords: [DocumentTypes.displayCode(proposal.typeCode), "Paper to me"])
     }
 
     /// Legt alles ab, was noch nicht abgelegt ist, und liefert alle Dateien des Auftrags in Reihenfolge.

@@ -17,10 +17,10 @@ jobs:
       TZ: Europe/Berlin
     defaults:
       run:
-        working-directory: ScanToMe
+        working-directory: PaperToMe
     steps:
       - uses: actions/checkout@v7
-      # Neueste installierte Xcode-Version ohne Beta; Scan to me braucht das SDK von macOS 27.
+      # Neueste installierte Xcode-Version ohne Beta; Paper to me braucht das SDK von macOS 27.
       - name: Select the newest Xcode
         run: |
           XCODE="$(ls -d /Applications/Xcode_*.app | grep -iv beta | sort -V | tail -1)"

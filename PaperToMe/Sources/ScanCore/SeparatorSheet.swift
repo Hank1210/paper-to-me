@@ -7,14 +7,16 @@ import Foundation
 /// das Blatt aus dem Dokument heraus (es wird aussortiert, nicht gelöscht).
 public enum SeparatorSheet {
     public static var headline: String { loc("TRENNBLATT", "SEPARATOR SHEET") }
-    public static let appName = "Scan to me"
+    public static let appName = "Paper to me"
 
-    /// Erkennung am lokal erkannten Text: „Trennblatt“ (oder „Separator sheet“) und „Scan to me“ auf einer Seite
+    /// Erkennung am lokal erkannten Text: „Trennblatt“ (oder „Separator sheet“) und „Paper to me“ auf einer Seite
     /// mit wenig Text. Beides zusammen kommt in normaler Post praktisch nicht vor. Beide Sprachfassungen gelten.
+    /// „Scan to me“ ist der frühere Name der App: Schon gedruckte Trennblätter sollen weiter gelten.
     public static func isSeparator(_ page: RecognizedPage) -> Bool {
         guard page.lines.count <= 12 else { return false }
         let squeezed = page.text.lowercased().filter { $0.isLetter }
-        return (squeezed.contains("trennblatt") || squeezed.contains("separatorsheet")) && squeezed.contains("scantome")
+        return (squeezed.contains("trennblatt") || squeezed.contains("separatorsheet"))
+            && (squeezed.contains("papertome") || squeezed.contains("scantome"))
     }
 
     /// Ein A4-Blatt mit großem Aufdruck.

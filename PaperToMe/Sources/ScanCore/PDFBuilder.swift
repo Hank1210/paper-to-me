@@ -57,7 +57,7 @@ public struct PDFPageInput: Sendable {
 /// man im PDF suchen und markieren kann und Spotlight es findet.
 public enum PDFBuilder {
     static let a4 = CGRect(x: 0, y: 0, width: 595.28, height: 841.89)
-    static let creator = "Scan to me"
+    static let creator = "Paper to me"
 
     public static func build(pages: [PDFPageInput], metadata: PDFMetadata = PDFMetadata()) throws -> Data {
         guard !pages.isEmpty else { throw PDFBuilderError.noPages }

@@ -30,7 +30,7 @@ final class PDFBuilderTests: XCTestCase {
         let pdf = try PDFBuilder.build(pages: [PDFPageInput(jpegURL: url, text: text),
                                                PDFPageInput(jpegURL: url, text: nil)],
                                        metadata: PDFMetadata(title: "Beitragsbescheid", author: "AOK Bayern",
-                                                             subject: "BR", keywords: ["BR", "Scan to me"]))
+                                                             subject: "BR", keywords: ["BR", "Paper to me"]))
         let document = try XCTUnwrap(PDFDocument(data: pdf))
         XCTAssertEqual(document.pageCount, 2)
         XCTAssertTrue(document.page(at: 0)?.string?.contains("Beitragsbescheid") ?? false, document.page(at: 0)?.string ?? "")
@@ -38,7 +38,7 @@ final class PDFBuilderTests: XCTestCase {
         let attributes = try XCTUnwrap(document.documentAttributes)
         XCTAssertEqual(attributes[PDFDocumentAttribute.titleAttribute] as? String, "Beitragsbescheid")
         XCTAssertEqual(attributes[PDFDocumentAttribute.authorAttribute] as? String, "AOK Bayern")
-        XCTAssertEqual(attributes[PDFDocumentAttribute.creatorAttribute] as? String, "Scan to me")
+        XCTAssertEqual(attributes[PDFDocumentAttribute.creatorAttribute] as? String, "Paper to me")
         let bounds = try XCTUnwrap(document.page(at: 0)?.bounds(for: .mediaBox))
         XCTAssertEqual(bounds.width, 595.28, accuracy: 0.5)
     }
@@ -162,7 +162,7 @@ final class EndToEndWithoutRecognitionTests: XCTestCase {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }
         let store = JobStore(root: base.appendingPathComponent("Auftraege"))
-        let folder = base.appendingPathComponent("Dokumente/Scan-to-me")
+        let folder = base.appendingPathComponent("Dokumente/Paper-to-me")
 
         let job = try store.create(now: Date(timeIntervalSince1970: 1_794_700_000)) // 15.11.2026
         let scanner = TestScanner(delay: 0, feeder: [.text("Kfz-Steuerbescheid"), .blank, .text("Seite zwei")])
@@ -173,7 +173,7 @@ final class EndToEndWithoutRecognitionTests: XCTestCase {
         let ready = try store.update(job.id) { $0.state = .scanned; $0.shortID = "c0ffee" }
         let processor = DocumentProcessor(store: store)
         let text = try await processor.recognizeText(job: ready)
-        let pdf = try await processor.buildPDF(job: ready, text: text, metadata: PDFMetadata(keywords: ["Scan to me"]))
+        let pdf = try await processor.buildPDF(job: ready, text: text, metadata: PDFMetadata(keywords: ["Paper to me"]))
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!

@@ -213,7 +213,7 @@ public struct DocumentProcessor: Sendable {
 }
 
 /// Die Texterkennung hat bei der Verarbeitung eines Scans nicht reagiert. DocKit meldet das neutral;
-/// Scan to me ergänzt, was der Nutzer hier tun kann.
+/// Paper to me ergänzt, was der Nutzer hier tun kann.
 public struct TextRecognitionTimedOut: Error, LocalizedError, Equatable {
     public init() {}
 

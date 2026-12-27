@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="ScanToMe/Support/AppIcon-1024.png" alt="Scan to me app icon" width="160">
+  <img src="PaperToMe/Support/AppIcon-1024.png" alt="Paper to me app icon" width="160">
 </p>
 
-# Scan to me
+# Paper to me
 
 A native macOS app that scans paper documents on your network scanner. It turns each scan into a searchable PDF, gives it a meaningful file name and files it in a local folder.
 
@@ -12,7 +12,7 @@ A native macOS app that scans paper documents on your network scanner. It turns 
 
 The app needs no server, no cloud storage and no account. Your documents stay on your Mac unless you choose cloud recognition with Claude.
 
-Scan to me is the sister app of [PDF to me](https://github.com/Hank1210/pdf-to-me) and [Pic to me](https://github.com/Hank1210/pic-to-me).
+Paper to me is the sister app of [PDF to me](https://github.com/Hank1210/pdf-to-me) and [Pic to me](https://github.com/Hank1210/pic-to-me).
 
 ## Features
 
@@ -92,13 +92,13 @@ Amounts, account numbers and diagnoses never go into file names.
 The app is not notarized. The steps below build it yourself; you can also install a zip someone built for you.
 
 1. Build the app (see [Building from source](#building-from-source)). If you received a zip instead, unpack it.
-2. Move "Scan to me" into Applications.
+2. Move "Paper to me" into Applications.
 3. Open the app. If macOS blocks it, see [If macOS does not open the app](#if-macos-does-not-open-the-app).
 
 The setup assistant then walks you through four steps:
 1. Choose the language and the scanner, then make a test scan. The scanner's certificate is pinned at this point.
 2. Enter your Anthropic API key. You can skip this step.
-3. Choose the storage folder. The default is `~/Documents/Scan-to-me`.
+3. Choose the storage folder. The default is `~/Documents/Paper-to-me`.
 4. Set up file names and document types.
 
 You can change everything later in Settings (⌘,).
@@ -107,18 +107,18 @@ You can change everything later in Settings (⌘,).
 
 The first time you open the app, macOS usually shows this message:
 
-> Apple could not verify "Scan to me" is free of malware that may harm your Mac or compromise your privacy.
+> Apple could not verify "Paper to me" is free of malware that may harm your Mac or compromise your privacy.
 
 This does not mean that malware was found. Apple has not checked the app because it is not notarized. To open it anyway:
 
 1. Click "Done" in the message, not "Move to Trash".
 2. Open System Settings → Privacy & Security and scroll down to "Security".
-3. Next to the note about "Scan to me", click "Open Anyway" and confirm with your password or Touch ID.
+3. Next to the note about "Paper to me", click "Open Anyway" and confirm with your password or Touch ID.
 4. If the message appears again, click "Open Anyway" there.
 
 **Deutsch:** Beim ersten Öffnen erscheint meist diese Meldung:
 
-> Apple konnte nicht überprüfen, ob „Scan to me“ frei von Schadsoftware ist, die deinen Mac beschädigen oder deine
+> Apple konnte nicht überprüfen, ob „Paper to me“ frei von Schadsoftware ist, die deinen Mac beschädigen oder deine
 > Privatsphäre verletzen kann.
 
 Das bedeutet nicht, dass Schadsoftware gefunden wurde. Apple hat die App nur nicht geprüft, weil sie nicht notarisiert
@@ -126,7 +126,7 @@ ist. So öffnen Sie sie trotzdem:
 
 1. Klicken Sie in der Meldung auf „Fertig“, nicht auf „In den Papierkorb legen“.
 2. Öffnen Sie „Systemeinstellungen → Datenschutz & Sicherheit“ und scrollen Sie nach unten zu „Sicherheit“.
-3. Klicken Sie neben dem Hinweis zu „Scan to me“ auf „Dennoch öffnen“ und bestätigen Sie mit Ihrem Passwort oder Touch ID.
+3. Klicken Sie neben dem Hinweis zu „Paper to me“ auf „Dennoch öffnen“ und bestätigen Sie mit Ihrem Passwort oder Touch ID.
 4. Falls die Meldung noch einmal erscheint, klicken Sie dort auf „Dennoch öffnen“.
 
 ## Privacy and security
@@ -139,11 +139,11 @@ ist. So öffnen Sie sie trotzdem:
 
 - **No data loss.** Existing files are never overwritten. Deleting always asks first and moves files to the Trash.
 
-- **Diagnostic log.** The log at `~/Library/Logs/Scan-to-me/scanner.log` records requests and status codes. It never records document content.
+- **Diagnostic log.** The log at `~/Library/Logs/Paper-to-me/scanner.log` records requests and status codes. It never records document content.
 
 ## Troubleshooting
 
-- **"Scan to me" cannot be opened.** The app is not notarized. See [If macOS does not open the app](#if-macos-does-not-open-the-app).
+- **"Paper to me" cannot be opened.** The app is not notarized. See [If macOS does not open the app](#if-macos-does-not-open-the-app).
 
 - **No scanner found.** Make sure the Mac is on the same network. Then enter the scanner's address by hand, for example `EPSON123456.local` or its IP address.
 
@@ -160,17 +160,17 @@ The project is a Swift package without an Xcode project. It uses Swift and Swift
 Code shared with [PDF to me](https://github.com/Hank1210/pdf-to-me) (localization, text recognition and the invisible text layer) lives in [DocKit](https://github.com/Hank1210/doc-kit), a separate Swift package under the MIT license. The Swift Package Manager downloads it during the first build, so that build needs an internet connection.
 
 ```sh
-cd ScanToMe
+cd PaperToMe
 swift test                 # unit tests; live tests are skipped unless their environment variables are set
-./build-app.sh             # builds "build/Scan to me.app" with an ad hoc signature
-ditto -c -k --keepParent "build/Scan to me.app" build/Scan-to-me.zip   # zip for distribution
+./build-app.sh             # builds "build/Paper to me.app" with an ad hoc signature
+ditto -c -k --keepParent "build/Paper to me.app" build/Paper-to-me.zip   # zip for distribution
 ```
 
 | Path | Contents |
 | --- | --- |
-| `ScanToMe/Sources/ScanCore/` | All logic, covered by tests: eSCL client, PDF building, recognition, naming, filing |
-| `ScanToMe/Sources/ScanToMeApp/` | SwiftUI user interface, kept thin |
-| `ScanToMe/Support/` | Info.plist and app icon |
+| `PaperToMe/Sources/ScanCore/` | All logic, covered by tests: eSCL client, PDF building, recognition, naming, filing |
+| `PaperToMe/Sources/PaperToMeApp/` | SwiftUI user interface, kept thin |
+| `PaperToMe/Support/` | Info.plist and app icon |
 
 ### Live tests
 

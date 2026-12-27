@@ -2,7 +2,7 @@ version: 2
 updates:
   # DocKit (gemeinsamer Code mit PDF to me)
   - package-ecosystem: "swift"
-    directory: "/ScanToMe"
+    directory: "/PaperToMe"
     schedule:
       interval: "daily"
   # Versionen der GitHub Actions in .github/workflows

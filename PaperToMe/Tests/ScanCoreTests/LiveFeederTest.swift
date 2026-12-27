@@ -35,7 +35,7 @@ final class LiveFeederTest: XCTestCase {
     func testLiveFeederScan() async throws {
         let expected = Int(ProcessInfo.processInfo.environment["LIVE_FEEDER_PAGES"] ?? "") ?? 0
         try XCTSkipIf(host.isEmpty || expected == 0, "Nur mit LIVE_SCANNER_HOST und LIVE_FEEDER_PAGES=<n>")
-        let store = JobStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("scan-to-me-live"))
+        let store = JobStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("paper-to-me-live"))
         let job = try store.create()
         let start = Date()
         let runner = ScanRunner(scanner: scanner, store: store, removeBlankPages: true)

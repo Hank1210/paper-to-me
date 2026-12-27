@@ -13,9 +13,9 @@ public struct KeychainStore: Sendable {
         self.label = label
     }
 
-    /// Der Anthropic-API-Schlüssel von Scan to me.
+    /// Der Anthropic-API-Schlüssel von Paper to me.
     public static let anthropicAPIKey = KeychainStore(
-        service: "io.github.scantome.app", account: "anthropic-api-key", label: "Scan to me – Anthropic API-Schlüssel")
+        service: "io.github.papertome.app", account: "anthropic-api-key", label: "Paper to me – Anthropic API-Schlüssel")
 
     private var baseQuery: [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]

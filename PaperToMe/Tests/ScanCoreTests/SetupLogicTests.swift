@@ -42,7 +42,7 @@ final class StorageFolderTests: XCTestCase {
     func testCreatesMissingFolderAndChecksWriteAccess() throws {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }
-        let folder = base.appendingPathComponent("Dokumente/Scan-to-me")
+        let folder = base.appendingPathComponent("Dokumente/Paper-to-me")
         try StorageFolder.prepare(folder)
         var isDir: ObjCBool = false
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDir) && isDir.boolValue)
@@ -72,7 +72,7 @@ final class StorageFolderTests: XCTestCase {
     }
 
     func testDefaultIsInDocuments() {
-        XCTAssertEqual(StorageFolder.defaultURL.lastPathComponent, "Scan-to-me")
+        XCTAssertEqual(StorageFolder.defaultURL.lastPathComponent, "Paper-to-me")
         XCTAssertEqual(StorageFolder.defaultURL.deletingLastPathComponent().lastPathComponent, "Documents")
     }
 }

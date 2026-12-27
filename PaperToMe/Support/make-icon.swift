@@ -1,4 +1,4 @@
-// Erzeugt das App-Symbol „Scan to me“ als PNG (1024×1024).
+// Erzeugt das App-Symbol „Paper to me“ als PNG (1024×1024).
 // Aufruf: swift Support/make-icon.swift <ausgabe.png>
 import AppKit
 import CoreGraphics

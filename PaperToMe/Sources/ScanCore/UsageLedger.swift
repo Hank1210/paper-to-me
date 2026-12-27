@@ -2,7 +2,7 @@ import DocKit
 import Foundation
 
 /// Verbrauch der Inhaltserkennung je Monat, für die Kostenanzeige. Gezählt wird jede Antwort von Anthropic
-/// (auch Wiederholungen und Neubenennungen). Datei: `~/Library/Application Support/Scan-to-me/verbrauch.json`.
+/// (auch Wiederholungen und Neubenennungen). Datei: `~/Library/Application Support/Paper-to-me/verbrauch.json`.
 /// Enthält nur Zahlen, keine Inhalte.
 public final class UsageLedger: @unchecked Sendable {
     public struct Month: Codable, Equatable, Sendable {
@@ -35,7 +35,7 @@ public final class UsageLedger: @unchecked Sendable {
     private let calendar: Calendar
 
     public init(url: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                    .appendingPathComponent("Scan-to-me/verbrauch.json"),
+                    .appendingPathComponent("Paper-to-me/verbrauch.json"),
                 calendar: Calendar = .current) {
         self.url = url
         self.calendar = calendar

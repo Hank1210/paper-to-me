@@ -93,7 +93,7 @@ struct MainView: View {
                 .resizable()
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Scan to me").font(.title.bold())
+                Text("Paper to me").font(.title.bold())
                 Text(loc("Scannen, benennen, ablegen", "Scan, name, file"))
                     .font(.callout).foregroundStyle(.secondary)
             }

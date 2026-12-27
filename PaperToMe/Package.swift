@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "ScanToMe",
+    name: "PaperToMe",
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "ScanCore", targets: ["ScanCore"]),
-        .executable(name: "ScanToMeApp", targets: ["ScanToMeApp"]),
+        .executable(name: "PaperToMeApp", targets: ["PaperToMeApp"]),
     ],
     dependencies: [
         // Gemeinsamer Code mit PDF to me (Lokalisierung, Texterkennung, Textebene).
@@ -19,7 +19,7 @@ let package = Package(
         // auch auf älteren Systemen startet. Genutzt wird es nur hinter `#available(macOS 27, *)`.
         .target(name: "ScanCore", dependencies: [.product(name: "DocKit", package: "doc-kit")], linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
         // SwiftUI-App, bleibt dünn.
-        .executableTarget(name: "ScanToMeApp", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit")]),
+        .executableTarget(name: "PaperToMeApp", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit")]),
         .testTarget(name: "ScanCoreTests", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit")]),
     ]
 )

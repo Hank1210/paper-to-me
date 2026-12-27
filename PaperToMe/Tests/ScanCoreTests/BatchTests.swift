@@ -221,12 +221,19 @@ final class SeparatorTests: XCTestCase {
         XCTAssertTrue(SeparatorSheet.isSeparator(page), page.text)
     }
 
+    func testSheetsPrintedUnderTheFormerNameAreStillRecognized() {
+        for lines in [["TRENNBLATT", "Scan to me"], ["SEPARATOR SHEET", "Scan to me"]] {
+            let page = RecognizedPage(lines: lines.map { RecognizedLine(text: $0, box: .zero) })
+            XCTAssertTrue(SeparatorSheet.isSeparator(page), page.text)
+        }
+    }
+
     func testOrdinaryPagesAreNotSeparators() {
         let letter = RecognizedPage(lines: ["Stadtwerke Musterstadt", "Ihre Stromrechnung", "Seite 1 von 2"].map {
             RecognizedLine(text: $0, box: .zero)
         })
         XCTAssertFalse(SeparatorSheet.isSeparator(letter))
-        let mention = RecognizedPage(lines: (0..<20).map { RecognizedLine(text: $0 == 3 ? "Trennblatt Scan to me" : "Text", box: .zero) })
+        let mention = RecognizedPage(lines: (0..<20).map { RecognizedLine(text: $0 == 3 ? "Trennblatt Paper to me" : "Text", box: .zero) })
         XCTAssertFalse(SeparatorSheet.isSeparator(mention), "viel Text: kein Trennblatt")
     }
 }

@@ -19,9 +19,9 @@ public enum StorageFolderError: Error, LocalizedError, Equatable {
 
 /// Der Ablageordner für die fertigen PDFs.
 public enum StorageFolder {
-    public static let defaultName = "Scan-to-me"
+    public static let defaultName = "Paper-to-me"
 
-    /// Standard: `~/Documents/Scan-to-me`.
+    /// Standard: `~/Documents/Paper-to-me`.
     public static var defaultURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(defaultName, isDirectory: true)
@@ -40,7 +40,7 @@ public enum StorageFolder {
                 throw StorageFolderError.notWritable(url.path)
             }
         }
-        let probe = url.appendingPathComponent(".scan-to-me-\(UUID().uuidString).tmp")
+        let probe = url.appendingPathComponent(".paper-to-me-\(UUID().uuidString).tmp")
         do {
             try Data().write(to: probe)
             try fileManager.removeItem(at: probe)

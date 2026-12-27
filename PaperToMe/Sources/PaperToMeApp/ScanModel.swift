@@ -48,10 +48,10 @@ final class ScanModel: ObservableObject {
         Self.removeLeftoverImportFolders()
     }
 
-    /// Vorübergehende Kopien gezogener Fotos, die ein Absturz hinterlassen hat (`Scan-to-me/Import-…`).
+    /// Vorübergehende Kopien gezogener Fotos, die ein Absturz hinterlassen hat (`Paper-to-me/Import-…`).
     private static func removeLeftoverImportFolders() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Scan-to-me", isDirectory: true)
+            .appendingPathComponent("Paper-to-me", isDirectory: true)
         for url in (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
         where url.lastPathComponent.hasPrefix("Import-") {
             try? FileManager.default.removeItem(at: url)
@@ -289,7 +289,7 @@ final class ScanModel: ObservableObject {
     /// Die Kopien werden nach dem Hinzufügen gelöscht; die Seiten liegen dann im Auftrag.
     func addDropped(_ providers: [NSItemProvider]) {
         let temp = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Scan-to-me/Import-\(UUID().uuidString.prefix(8))", isDirectory: true)
+            .appendingPathComponent("Paper-to-me/Import-\(UUID().uuidString.prefix(8))", isDirectory: true)
         Task { [weak self] in
             var urls: [URL] = []
             for provider in providers {
@@ -727,7 +727,7 @@ final class ScanModel: ObservableObject {
     func openSeparatorSheet() {
         do {
             let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Scan-to-me", isDirectory: true)
+                .appendingPathComponent("Paper-to-me", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let url = folder.appendingPathComponent(loc("Trennblatt.pdf", "Separator sheet.pdf"))
             try SeparatorSheet.pdf().write(to: url, options: .atomic)

@@ -2,7 +2,7 @@ import Foundation
 
 /// Protokoll der Gespräche mit dem Scanner, zur Fehlersuche bei Hängern.
 /// Enthält nur Zeit, Anfrage, Antwortcode, Dauer, Größe und Scannerstatus – nie Bildinhalte oder Schlüssel.
-/// Datei: `~/Library/Logs/Scan-to-me/scanner.log`, ab 2 MB wird die alte Datei zu `scanner.1.log`.
+/// Datei: `~/Library/Logs/Paper-to-me/scanner.log`, ab 2 MB wird die alte Datei zu `scanner.1.log`.
 public final class ScanLog: @unchecked Sendable {
     /// In Unit-Tests schweigt das gemeinsame Protokoll, damit das `scanner.log` der Nutzer nur echte Abläufe enthält
     /// (außer bei Live-Tests am Drucker).
@@ -27,7 +27,7 @@ public final class ScanLog: @unchecked Sendable {
     }()
 
     public init(url: URL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-                    .appendingPathComponent("Logs/Scan-to-me/scanner.log"),
+                    .appendingPathComponent("Logs/Paper-to-me/scanner.log"),
                 maxBytes: Int = 2_000_000, enabled: Bool = true) {
         self.url = url
         self.maxBytes = maxBytes
