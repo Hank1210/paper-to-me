@@ -10,6 +10,7 @@ struct DesignCanvas: View {
     /// Das gewählte Dokument des Ergebnisses.
     let selected: Int?
     let select: (DocumentProposal) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dropTargeted = false
 
     var body: some View {
@@ -17,6 +18,7 @@ struct DesignCanvas: View {
             ScrollView {
                 content
                     .environment(\.previewScale, zoom.scale)
+                    .environment(\.readablePageLabels, true)
                     .padding(24)
                     .frame(maxWidth: .infinity, minHeight: area.size.height,
                            alignment: scan.job == nil || !model.settings.hasScanner ? .center : .top)
@@ -26,8 +28,8 @@ struct DesignCanvas: View {
         .safeAreaInset(edge: .top, spacing: 0) { NoticeBar() }
         .safeAreaInset(edge: .bottom, spacing: 0) { ActionBar() }
         .background(Color(nsColor: .underPageBackgroundColor))
-        .animation(ToMeTokens.fade, value: scan.notice)
-        .animation(ToMeTokens.fade, value: scan.step)
+        .animation(reduceMotion ? nil : ToMeTokens.fade, value: scan.notice)
+        .animation(reduceMotion ? nil : ToMeTokens.fade, value: scan.step)
         .overlay {
             if dropTargeted && scan.canAddFiles { Rectangle().strokeBorder(Color.accentColor, lineWidth: 4).allowsHitTesting(false) }
         }
@@ -37,6 +39,8 @@ struct DesignCanvas: View {
             return true
         }
         .onAppear { scan.refreshLocalStatus() }
+        // Der Hinweis erscheint abseits des Fokus; VoiceOver sagt ihn deshalb an.
+        .onChange(of: scan.notice) { if let notice = scan.notice { AccessibilityNotification.Announcement(notice).post() } }
     }
 
     @ViewBuilder private var content: some View {
@@ -103,7 +107,8 @@ struct DesignCanvas: View {
 
     private func result(_ job: ScanJob) -> some View {
         let documents = scan.proposals
-        return VStack(alignment: .leading, spacing: 16) {
+        // Lazy: Sonst zeichnet ein Stapel mit vielen Dokumenten auch alle unsichtbaren Karten.
+        return LazyVStack(alignment: .leading, spacing: 16) {
             if documents.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     RecognitionMissing(job: job)
@@ -126,6 +131,8 @@ struct DesignCanvas: View {
                 }
             }
         }
+        // In sehr großen Fenstern stünden Text und Knöpfe einer Karte sonst weit auseinander.
+        .frame(maxWidth: documents.isEmpty ? .infinity : 1000)
     }
 
     // MARK: Abgelegt

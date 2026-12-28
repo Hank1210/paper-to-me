@@ -256,6 +256,7 @@ enum ScanHints {
 struct DocumentCard: View {
     @EnvironmentObject private var scan: ScanModel
     @Environment(\.previewScale) private var previewScale
+    @Environment(\.readablePageLabels) private var readable
     let index: Int
     let documents: [DocumentProposal]
     let scanDate: Date
@@ -353,7 +354,7 @@ struct DocumentCard: View {
                     }
                     VStack(spacing: 4) {
                         PagePreview(page: page, width: 70 * previewScale)
-                        Text(loc("S.", "p.") + " \(numbers.indices.contains(offset) ? numbers[offset] : 0)").font(.caption2)
+                        Text(loc("S.", "p.") + " \(numbers.indices.contains(offset) ? numbers[offset] : 0)").font(readable ? .callout : .caption2)
                     }
                 }
             }
@@ -385,6 +386,7 @@ struct PageGrid: View {
 struct PageCell: View {
     @EnvironmentObject private var scan: ScanModel
     @Environment(\.previewScale) private var previewScale
+    @Environment(\.readablePageLabels) private var readable
     let job: ScanJob
     let index: Int
     let page: ScanPage
@@ -394,10 +396,10 @@ struct PageCell: View {
             PagePreview(page: page, width: 110 * previewScale, dimmed: page.excluded)
             Text(loc("Seite", "Page") + " \(index + 1)" + (page.source == .feeder ? loc(" · Einzug", " · feeder")
                                                           : page.source == .file ? loc(" · Datei", " · file") : ""))
-                .font(.caption)
+                .font(readable ? .callout : .caption)
             if let name = page.importedFrom {
                 Label(name, systemImage: page.original != nil ? "doc.text" : "photo")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(readable ? .callout : .caption2).foregroundStyle(readable ? .primary : .secondary)
                     .lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: 120 * previewScale)
                     .help(page.original != nil
@@ -407,11 +409,14 @@ struct PageCell: View {
             if page.excluded {
                 Text(page.isSeparator == true ? loc("Trennblatt – aussortiert", "separator sheet – set aside")
                      : (page.looksBlank ? loc("leer – aussortiert", "blank – set aside")
-                                        : loc("aussortiert", "set aside"))).font(.caption2)
+                                        : loc("aussortiert", "set aside"))).font(readable ? .callout : .caption2)
+                    .multilineTextAlignment(.center)
                 Button(loc("Doch übernehmen", "Keep after all")) { scan.toggleExcluded(pageIndex: index) }
+                    .accessibilityLabel(loc("Seite \(index + 1) doch übernehmen", "Keep page \(index + 1) after all"))
                     .controlSize(.small).disabled(scan.isScanning || job.state != .scanning)
             } else {
                 Button(loc("Weglassen", "Leave out")) { scan.toggleExcluded(pageIndex: index) }
+                    .accessibilityLabel(loc("Seite \(index + 1) weglassen", "Leave out page \(index + 1)"))
                     .controlSize(.small).disabled(scan.isScanning || job.state != .scanning)
             }
         }
@@ -431,6 +436,8 @@ struct PagePreview: View {
 
     var body: some View {
         PageThumbnail(image: sharp ?? scan.thumbnail(for: page), width: width, dimmed: dimmed)
+            // Nummer und Stand der Seite stehen als Text darunter.
+            .accessibilityHidden(true)
             .task(id: pixels) {
                 guard pixels > Thumbnails.standardPixelSize, let job = scan.job else { sharp = nil; return }
                 let url = scan.store.pageURL(job, page), size = pixels
@@ -444,6 +451,8 @@ struct PagePreview: View {
 extension EnvironmentValues {
     /// Vergrößerung der Seitenvorschauen; die bisherige Oberfläche zeigt sie immer in Grundgröße.
     @Entry var previewScale: CGFloat = 1
+    /// Größere Beschriftung an den Seiten, nur im neuen Design.
+    @Entry var readablePageLabels = false
 }
 
 /// Hinweis mit Text, nie nur über Farbe.

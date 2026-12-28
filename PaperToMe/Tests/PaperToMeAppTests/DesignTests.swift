@@ -366,6 +366,49 @@ final class DesignTests: XCTestCase {
         }
     }
 
+    // MARK: Feinschliff
+
+    /// Sehr großes Fenster, ohne Seitenleiste und Inspektor, andere Akzentfarbe.
+    func testRendersOtherWindows() async throws {
+        for content in Content.allCases {
+            let (model, scan) = try makeModels(.de, content)
+            let large = CGSize(width: 2560, height: 1440)
+            let picture = try await render(root(model, scan, makeShell()), .aqua, large)
+            XCTAssertEqual(picture.size, large)
+            try save(picture, "large-\(content.rawValue)")
+            let shell = makeShell()
+            shell.showsSidebar = false
+            shell.showsInspector = false
+            try save(await render(root(model, scan, shell), .darkAqua, ToMeTokens.minimumWindow), "bare-\(content.rawValue)")
+        }
+        let (model, scan) = try makeModels(.de, .result)
+        scan.recognitionMode = .off
+        try save(await render(root(model, scan, makeShell()).accentColor(.yellow), .aqua, ToMeTokens.defaultWindow), "accent-yellow")
+        let inspector = DesignInspector(selected: 0).environmentObject(model).environmentObject(scan)
+            .environment(\.controlActiveState, .key).accentColor(.yellow)
+        try save(await render(inspector, .aqua, CGSize(width: 280, height: 1300)), "accent-inspector")
+    }
+
+    /// Stapel mit 40 Dokumenten: Aufbau und Wechsel der Auswahl dürfen nicht spürbar hängen.
+    func testLargeBatchStaysResponsive() async throws {
+        let (model, scan) = try makeModels(.de, .result, documents: 40)
+        XCTAssertEqual(scan.step.title, "Alle 40 ablegen")
+        let start = Date()
+        var editing: TimeInterval = 0
+        _ = try await render(root(model, scan, makeShell()), .aqua, ToMeTokens.defaultWindow) { window in
+            let edit = Date()
+            for number in 0..<10 {
+                scan.updateProposal(at: 0) { $0.title = "Titel \(number)" }
+                window.contentView?.layoutSubtreeIfNeeded()
+                settle(0.01)
+            }
+            editing = Date().timeIntervalSince(edit)
+        }
+        // Großzügige Grenzen für langsame Rechner: üblich sind 2,5 und 0,3 s, ohne `LazyVStack` waren es 14 s.
+        XCTAssertLessThan(Date().timeIntervalSince(start), 8)
+        XCTAssertLessThan(editing, 3)
+    }
+
     /// Sprache und Design wechseln im offenen Fenster; die Toolbar wird dabei neu aufgebaut.
     func testSwitchingWhileTheWindowIsOpen() async throws {
         let (model, scan) = try makeModels(.de, .pages)
@@ -435,7 +478,7 @@ final class DesignTests: XCTestCase {
     }
 
     /// Beispiel-Scan aus erzeugten Seiten; das Ergebnis enthält erfundene Angaben.
-    private func makeModels(_ language: AppLanguage, _ content: Content, tokens: Int? = nil) throws -> (AppModel, ScanModel) {
+    private func makeModels(_ language: AppLanguage, _ content: Content, tokens: Int? = nil, documents: Int = 2) throws -> (AppModel, ScanModel) {
         let place = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let filing = place.appendingPathComponent("Ablage", isDirectory: true)
         try FileManager.default.createDirectory(at: filing, withIntermediateDirectories: true)
@@ -447,9 +490,9 @@ final class DesignTests: XCTestCase {
         let store = JobStore(root: place.appendingPathComponent("Auftraege", isDirectory: true))
         if content != .empty {
             let job = try store.create(now: Date(timeIntervalSince1970: 1_790_000_000))
-            for number in 1...4 {
+            for number in 1...max(4, documents) {
                 try store.addPage(to: job.id, jpeg: TestScanner.makePage(text: "Beispiel \(number)", width: 620, height: 877),
-                                  source: .feeder, looksBlank: number == 4)
+                                  source: .feeder, looksBlank: number == 4 && documents <= 4)
             }
             if content == .result {
                 try store.update(job.id) { job in
@@ -462,6 +505,12 @@ final class DesignTests: XCTestCase {
                         DocumentProposal(firstPage: 3, lastPage: 3, typeCode: "BR", sender: "Musterverein", title: "Einladung",
                                          documentDate: nil, dateKind: nil),
                     ]
+                    if documents > 2 {
+                        job.proposals = (1...documents).map {
+                            DocumentProposal(firstPage: $0, lastPage: $0, typeCode: "RE", sender: "Firma \($0)", title: "Rechnung",
+                                             documentDate: nil, dateKind: nil)
+                        }
+                    }
                 }
             }
         }
