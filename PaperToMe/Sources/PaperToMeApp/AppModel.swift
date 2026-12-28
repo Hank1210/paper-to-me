@@ -150,6 +150,12 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Nach einer Antwort des Scanners: Angaben nachholen, die beim Einrichten oder Start nicht zu bekommen waren.
+    func loadMissingCapabilities() {
+        guard !settings.useTestScanner, let scanner = settings.scanner, settings.scannerCapabilities == nil else { return }
+        Task { await loadCapabilities(of: scanner) }
+    }
+
     private func loadCapabilities(of address: ScannerAddress) async {
         let probe = ESCLScanner(address: address)
         defer { probe.invalidate() }
@@ -197,6 +203,7 @@ final class AppModel: ObservableObject {
                 testScanImage = NSImage(data: data)
                 testScanMessage = loc("Testscan erfolgreich.", "Test scan successful.")
                 rememberCertificateIfNeeded(from: service)
+                loadMissingCapabilities()
             } catch {
                 testScanMessage = loc("Testscan fehlgeschlagen", "Test scan failed") + ": \(error.localizedDescription)"
             }

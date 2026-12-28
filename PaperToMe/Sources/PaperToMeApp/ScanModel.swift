@@ -59,7 +59,7 @@ final class ScanModel: ObservableObject {
     }
 
     var isScanning: Bool { phase != .idle }
-    var feederAvailable: Bool { app.settings.useTestScanner || app.capabilities?.hasFeeder == true }
+    var feederAvailable: Bool { app.settings.useTestScanner || ScannerCapabilities.offersFeeder(app.capabilities) }
     /// Ohne Einzug am Gerät gilt immer das Flachbett.
     var effectiveSource: ScanSource { feederAvailable ? source : .platen }
     var claudeAvailable: Bool { app.hasAPIKey }
@@ -240,6 +240,7 @@ final class ScanModel: ObservableObject {
         job = store.job(jobID)
         loadThumbnails()
         app.rememberCertificateIfNeeded(from: service)
+        if result.scannerAnswered { app.loadMissingCapabilities() }
 
         var parts: [String] = []
         if result.cancelled {
