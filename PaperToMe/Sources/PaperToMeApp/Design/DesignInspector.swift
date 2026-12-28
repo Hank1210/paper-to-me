@@ -49,12 +49,13 @@ struct DesignInspector: View {
         Section(loc("Inhaltserkennung", "Content Recognition")) {
             ForEach(RecognitionMode.allCases, id: \.self) { mode in
                 let chosen = scan.recognitionMode == mode, available = scan.isAvailable(mode)
-                // Die gewählte Art als gefüllter Block mit heller Schrift; grau, wenn sie gerade nicht geht.
+                // Die gewählte Art als weiße Fläche mit schwarzer Schrift, wie in Conv to me; grau, wenn sie gerade nicht geht.
                 let filled = chosen && available
                 VStack(alignment: .leading, spacing: 6) {
                     Button { scan.recognitionMode = mode } label: {
                         HStack(alignment: .firstTextBaseline, spacing: ToMeTokens.spacing) {
                             Image(systemName: chosen ? "checkmark.circle.fill" : "circle").frame(width: 16)
+                                .foregroundStyle(filled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.foreground))
                             Text(mode.label).font(chosen ? .title3.weight(.semibold) : .body)
                             Spacer(minLength: 0)
                         }
@@ -77,12 +78,14 @@ struct DesignInspector: View {
                         .labelStyle(HintLabelStyle())
                     }
                 }
-                .foregroundStyle(filled ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary)
+                .foregroundStyle(filled ? Color.black : Color.primary)
                 .padding(chosen ? 10 : 0)
                 .background {
                     if chosen {
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(filled ? Color(nsColor: .selectedContentBackgroundColor) : Color.primary.opacity(0.1))
+                            .fill(filled ? Color.white : Color.primary.opacity(0.1))
+                            // Im hellen Modus ist die Umgebung fast weiß; der Rahmen macht die Auswahl deutlich.
+                            .overlay { if filled { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 2) } }
                     }
                 }
             }
