@@ -135,6 +135,27 @@ private struct HintLabelStyle: LabelStyle {
     }
 }
 
+/// Getönte Fläche mit Rahmen für die Angaben, aus denen der Dateiname entsteht; grau, wenn schon abgelegt.
+struct NameFieldsPanel<Content: View>: View {
+    var open = true
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label(open ? loc("Daraus entsteht der Dateiname", "These make up the file name")
+                       : loc("Bereits abgelegt", "Already saved"),
+                  systemImage: open ? "character.cursor.ibeam" : "checkmark.circle")
+                .font(.headline)
+            content
+        }
+        .controlSize(.large)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background((open ? Color.accentColor : Color.primary).opacity(open ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 10))
+        .overlay { if open { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2) } }
+    }
+}
+
 /// Typ, Absender, Bezeichnung und Datum eines Dokuments. Jede Änderung wird sofort gespeichert.
 struct DocumentFields: View {
     @EnvironmentObject private var scan: ScanModel
@@ -144,12 +165,7 @@ struct DocumentFields: View {
 
     var body: some View {
         // Eigene getönte Fläche, passend zum Rahmen des gewählten Dokuments: Hier wird der Dateiname gemacht.
-        let open = document.filedName == nil
-        VStack(alignment: .leading, spacing: 14) {
-            Label(open ? loc("Daraus entsteht der Dateiname", "These make up the file name")
-                       : loc("Bereits abgelegt", "Already saved"),
-                  systemImage: open ? "character.cursor.ibeam" : "checkmark.circle")
-                .font(.headline)
+        NameFieldsPanel(open: document.filedName == nil) {
             stacked(loc("Typ", "Type")) { title in
                 Picker(title, selection: field(\.typeCode)) {
                     ForEach(scan.typeCatalog) { type in
@@ -181,11 +197,6 @@ struct DocumentFields: View {
                 Text(document.dateSource).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .controlSize(.large)
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background((open ? Color.accentColor : Color.primary).opacity(open ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 10))
-        .overlay { if open { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2) } }
     }
 
     private func field(_ path: WritableKeyPath<DocumentProposal, String>) -> Binding<String> {

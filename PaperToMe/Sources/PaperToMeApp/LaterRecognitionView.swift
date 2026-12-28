@@ -10,6 +10,8 @@ struct LaterRecognitionView: View {
     @EnvironmentObject private var scan: ScanModel
     @Environment(\.dismiss) private var dismiss
 
+    /// Neues Design: ohne Karten, Hinweise in voller Textfarbe, große Hauptaktion. Der Ablauf ist derselbe.
+    private let newDesign: Bool
     @State private var selected: FiledScan?
     @State private var proposal: DocumentProposal?
     @State private var isWorking = false
@@ -20,17 +22,26 @@ struct LaterRecognitionView: View {
     /// Womit erkannt wird; vorbelegt mit der gewählten Art (bei „Aus“ lokal, wenn möglich).
     @State private var engine: RecognitionMode = .local
 
+    /// Auswahl und Vorschlag nur für Vorschaubilder.
+    init(newDesign: Bool = false, selected: FiledScan? = nil, proposal: DocumentProposal? = nil) {
+        self.newDesign = newDesign
+        _selected = State(initialValue: selected)
+        _proposal = State(initialValue: proposal)
+    }
+
+    private var hintColor: Color { newDesign ? .primary : .secondary }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: "text.viewfinder").font(.title).foregroundStyle(Color.accentColor)
+                Image(systemName: "text.viewfinder").font(.title).foregroundStyle(newDesign ? Color.secondary : Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(loc("Später erkennen", "Recognise later")).font(.title2.bold())
                     Text(loc("Diese Scans wurden ohne Inhaltserkennung abgelegt. Sie lassen sich jetzt benennen; "
                              + "die Datei wird dabei nur umbenannt.",
                              "These scans were saved without content recognition. They can be named now; "
                              + "the file is only renamed."))
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(newDesign ? .body : .callout).foregroundStyle(hintColor)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -48,7 +59,7 @@ struct LaterRecognitionView: View {
                 Label(engine == .local ? loc("bleibt auf diesem Mac, Erkennung ungenauer", "stays on this Mac, less accurate")
                                        : loc("wird an Anthropic gesendet", "is sent to Anthropic"),
                       systemImage: engine == .local ? "lock" : "icloud.and.arrow.up")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(newDesign ? .body : .callout).foregroundStyle(hintColor)
                 if !scan.isAvailable(engine) {
                     Text(engine == .local ? scan.localStatus.explanation
                                           : loc("Dafür fehlt der API-Schlüssel.", "This needs the API key."))
@@ -56,9 +67,20 @@ struct LaterRecognitionView: View {
                 }
             }
 
-            HStack(alignment: .top, spacing: 16) {
-                fileList.frame(width: 300)
-                detail.frame(maxWidth: .infinity, alignment: .topLeading)
+            if newDesign {
+                HStack(alignment: .top, spacing: 0) {
+                    fileList.frame(width: 280)
+                    Divider()
+                    ScrollView { detail.padding(16).frame(maxWidth: .infinity, alignment: .topLeading) }
+                }
+                .background(Color(nsColor: .controlBackgroundColor))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.separator) }
+            } else {
+                HStack(alignment: .top, spacing: 16) {
+                    fileList.frame(width: 300)
+                    detail.frame(maxWidth: .infinity, alignment: .topLeading)
+                }
             }
 
             if !renamed.isEmpty {
@@ -116,6 +138,11 @@ struct LaterRecognitionView: View {
 
     @ViewBuilder
     private var detail: some View {
+        if newDesign { detailContent } else { detailContent.card() }
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
         if let item = selected {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -145,6 +172,7 @@ struct LaterRecognitionView: View {
                             Label(loc("Inhalt erkennen", "Recognise content"), systemImage: "text.viewfinder")
                         }
                         .buttonStyle(.borderedProminent)
+                        .controlSize(newDesign ? .large : .regular)
                         .disabled(isWorking || !scan.isAvailable(engine))
                         if isWorking { ProgressView().controlSize(.small) }
                     }
@@ -153,47 +181,22 @@ struct LaterRecognitionView: View {
                     Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .card()
         } else {
             Text(loc("Wählen Sie links eine Datei.", "Choose a file on the left."))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(hintColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .card()
         }
     }
 
     private func editor(item: FiledScan, proposal: DocumentProposal) -> some View {
         let binding = Binding(get: { self.proposal ?? proposal }, set: { self.proposal = $0 })
         return VStack(alignment: .leading, spacing: 10) {
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
-                GridRow {
-                    Text(loc("Typ", "Type")).foregroundStyle(.secondary)
-                    Picker(loc("Typ", "Type"), selection: binding.typeCode) {
-                        ForEach(scan.typeCatalog) { type in
-                            Text("\(DocumentTypes.displayCode(type.code)) – \(type.isBuiltIn ? DocumentTypes.displayTitle(type) : type.hint)")
-                                .tag(type.code)
-                        }
-                    }
-                    .labelsHidden()
-                }
-                GridRow {
-                    Text(loc("Von", "From")).foregroundStyle(.secondary)
-                    TextField(loc("Absender", "Sender"), text: binding.sender)
-                }
-                GridRow {
-                    Text(loc("Name", "Name")).foregroundStyle(.secondary)
-                    TextField(loc("Kurzbezeichnung", "Short description"), text: binding.title)
-                }
-                GridRow {
-                    Text(loc("Datum", "Date")).foregroundStyle(.secondary)
-                    DatePicker(loc("Datum", "Date"), selection: Binding(
-                        get: { binding.wrappedValue.documentDate ?? item.date },
-                        set: { binding.wrappedValue.documentDate = $0; binding.wrappedValue.dateKind = "manuell" }),
-                               displayedComponents: .date)
-                        .labelsHidden()
-                }
+            if newDesign {
+                NameFieldsPanel { fields(item: item, binding: binding).textFieldStyle(.roundedBorder) }
+            } else {
+                fields(item: item, binding: binding)
+                Divider()
             }
-            Divider()
             LabeledContent(loc("Neuer Name", "New name")) {
                 FileNameText(name: LaterRecognition.proposedName(item, proposal: binding.wrappedValue, scheme: model.fileNameScheme))
             }
@@ -202,7 +205,39 @@ struct LaterRecognitionView: View {
                 Spacer()
                 Button(loc("Umbenennen", "Rename")) { rename(item) }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(newDesign ? .large : .regular)
                     .keyboardShortcut(.defaultAction)
+            }
+        }
+    }
+
+    private func fields(item: FiledScan, binding: Binding<DocumentProposal>) -> some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
+            GridRow {
+                Text(loc("Typ", "Type")).foregroundStyle(hintColor)
+                Picker(loc("Typ", "Type"), selection: binding.typeCode) {
+                    ForEach(scan.typeCatalog) { type in
+                        Text("\(DocumentTypes.displayCode(type.code)) – \(type.isBuiltIn ? DocumentTypes.displayTitle(type) : type.hint)")
+                            .tag(type.code)
+                    }
+                }
+                .labelsHidden()
+            }
+            GridRow {
+                Text(loc("Von", "From")).foregroundStyle(hintColor)
+                TextField(loc("Absender", "Sender"), text: binding.sender)
+            }
+            GridRow {
+                Text(loc("Name", "Name")).foregroundStyle(hintColor)
+                TextField(loc("Kurzbezeichnung", "Short description"), text: binding.title)
+            }
+            GridRow {
+                Text(loc("Datum", "Date")).foregroundStyle(hintColor)
+                DatePicker(loc("Datum", "Date"), selection: Binding(
+                    get: { binding.wrappedValue.documentDate ?? item.date },
+                    set: { binding.wrappedValue.documentDate = $0; binding.wrappedValue.dateKind = "manuell" }),
+                           displayedComponents: .date)
+                    .labelsHidden()
             }
         }
     }

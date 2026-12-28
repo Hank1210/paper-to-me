@@ -35,7 +35,7 @@ struct DesignView: View {
         .toolbar(id: shell.toolbarID) { toolbar }
         .discardDialog(isPresented: $confirmDiscard, scan: scan)
         .sheet(isPresented: $showLater) {
-            LaterRecognitionView().environmentObject(model).environmentObject(scan)
+            LaterRecognitionView(newDesign: true).environmentObject(model).environmentObject(scan)
         }
         .sheet(isPresented: $model.showSetupWizard) {
             SetupWizardView().environmentObject(model).interactiveDismissDisabled()

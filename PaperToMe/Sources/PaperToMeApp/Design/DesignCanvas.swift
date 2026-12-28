@@ -76,7 +76,7 @@ struct DesignCanvas: View {
                 .font(.system(size: 52, weight: .light))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text(text).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(text).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
             actions()
         }
         .padding(.vertical, 24)
@@ -136,7 +136,7 @@ struct DesignCanvas: View {
             VStack(spacing: 6) { ForEach(urls, id: \.self) { FileNameText(name: $0.lastPathComponent) } }
             if let folder = urls.first?.deletingLastPathComponent() {
                 Text(loc("im Ordner", "in the folder") + " \(folder.path(percentEncoded: false))")
-                    .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .multilineTextAlignment(.center)
             }
             Button(loc("Im Finder zeigen", "Show in Finder")) { scan.revealFiled() }.controlSize(.large)
         }

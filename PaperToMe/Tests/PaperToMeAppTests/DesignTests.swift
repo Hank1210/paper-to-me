@@ -299,6 +299,28 @@ final class DesignTests: XCTestCase {
         }
     }
 
+    /// „Später erkennen“ mit fertigem Vorschlag und ohne Auswahl, dazu die bisherige Fassung zum Vergleich.
+    func testRendersLaterRecognition() async throws {
+        for language in AppLanguage.allCases {
+            let (model, scan) = try makeModels(language, .empty)
+            try addFiles(to: model.storageFolder)
+            scan.refreshLaterScans()
+            let item = try XCTUnwrap(scan.laterScans.first)
+            let proposal = DocumentProposal(firstPage: 1, lastPage: 1, typeCode: "RE", sender: "Stadtwerke", title: "Jahresabrechnung",
+                                            documentDate: Date(timeIntervalSince1970: 1_789_000_000), dateKind: "Rechnungsdatum")
+            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                for (state, view) in [("proposal", LaterRecognitionView(newDesign: true, selected: item, proposal: proposal)),
+                                      ("selected", LaterRecognitionView(newDesign: true, selected: item)),
+                                      ("start", LaterRecognitionView(newDesign: true)),
+                                      ("old", LaterRecognitionView(selected: item, proposal: proposal))] {
+                    let shown = view.environmentObject(model).environmentObject(scan).environment(\.controlActiveState, .key)
+                    try save(await render(shown, appearance, CGSize(width: 860, height: 592)),
+                             "later-\(language.rawValue)-\(name)-\(state)")
+                }
+            }
+        }
+    }
+
     /// Erfundene Dateien, neueste zuerst.
     @discardableResult private func addFiles(to folder: URL) throws -> [String] {
         let names = ["26-09-21_RE_Stadtwerke_Jahresabrechnung_a3f9c2.pdf", "26-09-20_Scan_b71e04.pdf",
