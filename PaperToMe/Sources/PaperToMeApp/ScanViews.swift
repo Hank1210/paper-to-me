@@ -226,6 +226,15 @@ enum ScanHints {
             "Front and back sides are sorted sheet by sheet. Back sides in the wrong order?")
     }
 
+    static func turnSteps(_ count: Int) -> [String] {
+        [count == 1 ? loc("Nehmen Sie das Blatt aus der Ablage des Druckers.", "Take the sheet from the output tray.")
+                    : loc("Nehmen Sie die \(count) Blätter aus der Ablage des Druckers.", "Take the \(count) sheets from the output tray."),
+         loc("Drehen Sie den Stapel als Ganzes um. Ändern Sie die Reihenfolge nicht.",
+             "Turn the whole stack over. Do not change the order."),
+         loc("Legen Sie ihn wieder in den Einzug. Die App sortiert die Seiten danach und lässt leere Rückseiten weg.",
+             "Put it back in the feeder. The app then sorts the pages and sets blank back sides aside.")]
+    }
+
     static func turnStack(_ count: Int) -> String {
         loc("Nehmen Sie die \(count) Blätter aus der Ablage, drehen Sie den Stapel als Ganzes um "
                          + "(Reihenfolge nicht ändern) und legen Sie ihn wieder in den Einzug. Die App sortiert danach "

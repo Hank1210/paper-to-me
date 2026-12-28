@@ -16,6 +16,15 @@ enum ScanStep: Equatable {
         }
     }
 
+    var symbol: String {
+        switch self {
+        case .scan, .startNew: "scanner"
+        case .finish: "checkmark"
+        case .process: "text.viewfinder"
+        case .file: "tray.and.arrow.down"
+        }
+    }
+
     var help: String {
         switch self {
         case .scan: loc("Mit der gewählten Quelle scannen (↩)", "Scan from the selected source (↩)")

@@ -48,7 +48,8 @@ struct DesignView: View {
 
     // MARK: Toolbar
 
-    /// Anpassbar über „Symbolleiste anpassen …“. Fest ist die Hauptaktion: An ihr hängt ↩.
+    /// Nur Werkzeuge, anpassbar über „Symbolleiste anpassen …“. Die Hauptaktion steht in der `ActionBar`: Hier oben ging
+    /// sie unter.
     @ToolbarContentBuilder private var toolbar: some CustomizableToolbarContent {
         ToolbarItem(id: "discard", placement: .navigation) {
             icon(loc("Verwerfen", "Discard"), "trash", help: loc("Diesen Scan verwerfen …", "Discard this scan …")) {
@@ -76,26 +77,11 @@ struct DesignView: View {
                 shell.showsInspector.toggle()
             }
         }
-        ToolbarItem(id: "main", placement: .primaryAction) { mainAction }
-            .customizationBehavior(.disabled)
     }
 
     /// In der Toolbar ist `title` auch die Beschriftung unter dem Symbol und im Anpassen-Fenster.
     private func icon(_ title: String, _ symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(title, systemImage: symbol) }.help(help)
-    }
-
-    /// Der einzige farbige Knopf im Fenster.
-    private var mainAction: some View {
-        let step = scan.step
-        return Button(step.title) {
-            let editing = NSApp.keyWindow?.firstResponder is NSText
-            if ScanStep.accepts(NSApp.currentEvent, editing: editing) { scan.perform(step) }
-        }
-        .buttonStyle(.borderedProminent)
-        .keyboardShortcut(.return, modifiers: [])
-        .help(step.help)
-        .disabled(scan.isScanning || !model.settings.hasScanner)
     }
 
     /// Womit der nächste Scan erkannt wird. Steht immer im Fenster, auch bei ausgeblendetem Inspektor.

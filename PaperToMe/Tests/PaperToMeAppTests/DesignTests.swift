@@ -139,14 +139,14 @@ final class DesignTests: XCTestCase {
         XCTAssertFalse(ScanStep.accepts(try returnKey(isRepeat: true), editing: false))
     }
 
-    /// ↩ kommt bei der Hauptaktion in der Toolbar an, und nur sie ist fest.
+    /// ↩ kommt bei der Hauptaktion an; die Werkzeuge stehen in der Toolbar.
     func testReturnKeyRunsTheMainAction() async throws {
         let (model, scan) = try makeModels(.de, .result)
         scan.backToPages()
         scan.recognitionMode = .off
         _ = try await render(root(model, scan, makeShell()), .aqua, ToMeTokens.defaultWindow) { window in
             let identifiers = window.toolbar?.items.map(\.itemIdentifier.rawValue) ?? []
-            for name in ["discard", "back", "add", "settings", "inspector", "main"] {
+            for name in ["discard", "back", "add", "settings", "inspector"] {
                 XCTAssertTrue(identifiers.contains(name), "\(name) fehlt in \(identifiers)")
             }
             XCTAssertTrue(window.performKeyEquivalent(with: try returnKey()))
@@ -310,7 +310,7 @@ final class DesignTests: XCTestCase {
     }
 
     private func root(_ model: AppModel, _ scan: ScanModel, _ shell: ToMeShellState) -> some View {
-        RootView(shell: shell, zoom: PageZoom(defaults: defaults)).environmentObject(model).environmentObject(scan)
+        RootView(shell: shell, zoom: PageZoom(defaults: defaults)).environment(\.controlActiveState, .key).environmentObject(model).environmentObject(scan)
     }
 
     /// Beispiel-Scan aus erzeugten Seiten; das Ergebnis enthält erfundene Angaben.

@@ -21,7 +21,7 @@ struct DesignCanvas: View {
         }
         // Hinweis und Leiste schweben; darunter lässt sich der Inhalt ganz hervorscrollen.
         .safeAreaInset(edge: .top, spacing: 0) { NoticeBar() }
-        .safeAreaInset(edge: .bottom, spacing: 0) { ScanBar() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { ActionBar() }
         .background(Color(nsColor: .underPageBackgroundColor))
         .animation(ToMeTokens.fade, value: scan.notice)
         .animation(ToMeTokens.fade, value: scan.step)
@@ -64,12 +64,9 @@ struct DesignCanvas: View {
         message(symbol: feeder ? "doc.on.doc" : "doc.viewfinder",
                 feeder ? loc("Legen Sie die Blätter in den Einzug oben am Drucker.", "Put the sheets in the feeder on top of the printer.")
                        : loc("Legen Sie die erste Seite mit der Schrift nach unten auf das Glas.", "Place the first page face down on the glass.")) {
-            HStack(spacing: ToMeTokens.spacing) {
-                Button(loc("Scannen", "Scan")) { scan.scan() }
-                Button(loc("PDF oder Bild hinzufügen …", "Add PDF or Image…")) { scan.chooseFiles() }
-            }
-            .controlSize(.large)
-            .disabled(scan.isScanning)
+            Button(loc("PDF oder Bild hinzufügen …", "Add PDF or Image…")) { scan.chooseFiles() }
+                .controlSize(.large)
+                .disabled(scan.isScanning)
             // Vorläufig hier, bis die Seitenleiste den Eintrag hat.
             if !scan.laterScans.isEmpty && scan.recognitionAvailable {
                 Button(loc("Später erkennen (\(scan.laterScans.count)) …", "Recognise Later (\(scan.laterScans.count))…"),
@@ -151,9 +148,9 @@ struct NoticeBar: View {
 
     var body: some View {
         if model.settings.hasScanner, scan.notice != nil || scan.offerFolderChoice {
-            ToMeFloatingBar {
+            FloatingPanel {
                 HStack(alignment: .top, spacing: ToMeTokens.spacing) {
-                    Image(systemName: "info.circle").foregroundStyle(.secondary).accessibilityLabel(loc("Hinweis", "Note"))
+                    Image(systemName: "info.circle").accessibilityLabel(loc("Hinweis", "Note"))
                     VStack(alignment: .leading, spacing: ToMeTokens.spacing) {
                         if let notice = scan.notice { Text(notice).fixedSize(horizontal: false, vertical: true) }
                         if scan.offerFolderChoice {
@@ -166,6 +163,7 @@ struct NoticeBar: View {
                             }
                         }
                     }
+                    Spacer(minLength: 0)
                     Button {
                         scan.notice = nil
                         scan.offerFolderChoice = false
@@ -176,102 +174,164 @@ struct NoticeBar: View {
                     .help(loc("Hinweis schließen", "Close note"))
                 }
             }
-            .frame(maxWidth: 640)
-            .padding(.top, ToMeTokens.spacing * 1.5)
+            .frame(maxWidth: 760)
+            .padding(.top, 16)
             .padding(.horizontal, 24)
         }
     }
 }
 
-/// Schwebende Leiste: Quelle und nächste Seite, darunter die Rückseiten. Während des Scannens die Hinweise dazu.
-struct ScanBar: View {
+/// Leiste unten auf der Arbeitsfläche: links Quelle und nächste Seite, rechts groß die Hauptaktion. Sie steht in jedem
+/// Schritt an derselben Stelle. Während der Arbeit zeigt sie den Fortschritt.
+struct ActionBar: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var scan: ScanModel
 
     var body: some View {
-        if isVisible {
-            ToMeFloatingBar {
-                if case .scanning(let source) = scan.phase { waiting(source) } else { choices }
+        if model.settings.hasScanner {
+            VStack(spacing: ToMeTokens.spacing * 1.5) {
+                backs
+                FloatingPanel {
+                    switch scan.phase {
+                    case .idle:
+                        // Bei sehr schmaler Arbeitsfläche untereinander.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 12) { choices; Spacer(minLength: 12); mainAction }
+                            VStack(spacing: 12) { HStack(spacing: 12) { choices }; mainAction }
+                        }
+                    case .processing(let text):
+                        HStack(spacing: 12) { ProgressView().controlSize(.small); Text(text).font(.title3); Spacer(minLength: 0) }
+                            .frame(minHeight: 40)
+                    case .scanning(let source):
+                        scanning(source)
+                    }
+                }
             }
-            .frame(maxWidth: 640)
+            .frame(maxWidth: 760)
             .padding(.horizontal, 24)
+            .padding(.bottom, 16)
         }
     }
 
-    private var isVisible: Bool {
-        guard model.settings.hasScanner else { return false }
-        if case .processing = scan.phase { return false }
-        return scan.step == .scan || scan.step == .finish
+    private var mainAction: some View {
+        let step = scan.step
+        return Button {
+            let editing = NSApp.keyWindow?.firstResponder is NSText
+            if ScanStep.accepts(NSApp.currentEvent, editing: editing) { scan.perform(step) }
+        } label: {
+            Label(step.title, systemImage: step.symbol)
+                .font(.title2.weight(.semibold))
+                .padding(.horizontal, 12)
+                .frame(minWidth: 180, minHeight: 40)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .fixedSize()
+        .keyboardShortcut(.return, modifiers: [])
+        .help(step.help)
     }
 
-    private var choices: some View {
-        VStack(spacing: ToMeTokens.spacing) {
-            HStack(spacing: ToMeTokens.spacing) {
-                SourcePicker().fixedSize()
-                if scan.job != nil {
-                    Button(scan.effectiveSource == .feeder ? loc("Weiter scannen", "Continue Scanning")
-                                                           : loc("Weitere Seite", "Another Page")) { scan.scan() }
-                }
+    @ViewBuilder private var choices: some View {
+        switch scan.step {
+        case .scan, .finish:
+            SourcePicker().fixedSize().controlSize(.large)
+            if scan.job != nil {
+                Button(scan.effectiveSource == .feeder ? loc("Weiter scannen", "Continue Scanning")
+                                                       : loc("Weitere Seite", "Another Page")) { scan.scan() }
+                    .controlSize(.large)
+                    .fixedSize()
             }
-            if let fronts = scan.frontsAwaitingBacks {
-                Divider()
-                row(title: loc("Rückseiten auch scannen?", "Scan the back sides too?"), ScanHints.turnStack(fronts.count),
-                    loc("Rückseiten scannen", "Scan Back Sides")) { scan.scanBacks() }
-            } else if scan.job?.duplex != nil {
-                Divider()
-                row(title: nil, ScanHints.sortedSheets, loc("Rückseiten andersherum", "Reverse Back Sides")) { scan.flipDuplexBacks() }
-            }
+        case .file:
+            Label(loc("Ablage in „\(model.storageFolder.lastPathComponent)“", "Saves in “\(model.storageFolder.lastPathComponent)”"),
+                  systemImage: "folder")
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(model.storageFolder.path(percentEncoded: false))
+        case .process, .startNew:
+            EmptyView()
         }
     }
 
-    private func row(title: String?, _ text: String, _ button: String, action: @escaping () -> Void) -> some View {
-        HStack(spacing: ToMeTokens.spacing * 1.5) {
-            VStack(alignment: .leading, spacing: 2) {
-                if let title { Text(title).fontWeight(.medium) }
-                Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-            Button(button, action: action).fixedSize()
-        }
-    }
-
-    private func waiting(_ source: ScanSource) -> some View {
+    private func scanning(_ source: ScanSource) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            VStack(alignment: .leading, spacing: 4) {
-                if source == .feeder {
-                    Text(ScanHints.feederCancel)
-                } else {
-                    Text(loc("Eine Seite dauert etwa eine halbe Minute.", "A page takes about half a minute."))
+            let seconds = scan.seconds(at: context.date), page = (scan.job?.pages.count ?? 0) + 1
+            HStack(spacing: 12) {
+                ProgressView().controlSize(.small)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: ToMeTokens.spacing) {
+                        Text(loc("Seite \(page) wird gescannt …", "Scanning page \(page) …")).font(.title3.weight(.semibold))
+                        Text("\(seconds) s").font(.title3).monospacedDigit()
+                    }
+                    Text(source == .feeder ? ScanHints.feederCancel
+                                           : loc("Eine Seite dauert etwa eine halbe Minute.", "A page takes about half a minute."))
+                    if seconds >= 90 { Text(ScanHints.slow) }
                 }
-                if scan.seconds(at: context.date) >= 90 { Text(ScanHints.slow) }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 12)
+                Button(loc("Abbrechen", "Cancel")) { scan.cancelScan() }.controlSize(.large).fixedSize()
             }
-            .font(.callout)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: 40)
+        }
+    }
+
+    // MARK: Rückseiten
+
+    @ViewBuilder private var backs: some View {
+        if let fronts = scan.frontsAwaitingBacks {
+            FloatingPanel {
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(loc("Rückseiten auch scannen?", "Scan the back sides too?")).font(.title3.weight(.semibold))
+                        ForEach(Array(ScanHints.turnSteps(fronts.count).enumerated()), id: \.offset) { number, step in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(verbatim: "\(number + 1).").monospacedDigit().fontWeight(.semibold)
+                                Text(step).fixedSize(horizontal: false, vertical: true)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Button(loc("Rückseiten scannen", "Scan Back Sides")) { scan.scanBacks() }.controlSize(.large).fixedSize()
+                }
+            }
+        } else if scan.job?.duplex != nil, scan.step == .finish, !scan.isScanning {
+            FloatingPanel {
+                HStack(spacing: 16) {
+                    Text(ScanHints.sortedSheets).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button(loc("Rückseiten andersherum", "Reverse Back Sides")) { scan.flipDuplexBacks() }
+                        .controlSize(.large)
+                        .fixedSize()
+                }
+            }
         }
     }
 }
 
-/// Linke Seite der Statusleiste: Scanner, beim Arbeiten der Fortschritt.
+/// Schwebende Fläche mit deckendem Grund: Auf durchscheinendem Material waren längere Texte schlecht zu lesen.
+struct FloatingPanel<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .font(.body)
+            .foregroundStyle(.primary)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
+            .shadow(color: .black.opacity(0.2), radius: 10, y: 3)
+    }
+}
+
+/// Linke Seite der Statusleiste: Scanner und Kosten der Erkennung.
 struct DesignStatus: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var scan: ScanModel
 
     var body: some View {
-        switch scan.phase {
-        case .idle:
-            if !model.scannerName.isEmpty { Label(model.scannerName, systemImage: "scanner") }
-            if scan.job?.state == .ready, let cost = scan.job?.recognitionCost { Text(cost) }
-        case .processing(let text):
-            ProgressView().controlSize(.small)
-            Text(text)
-        case .scanning:
-            ProgressView().controlSize(.small)
-            Text(loc("Seite \((scan.job?.pages.count ?? 0) + 1) wird gescannt …", "Scanning page \((scan.job?.pages.count ?? 0) + 1) …"))
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text("\(scan.seconds(at: context.date)) s").monospacedDigit()
-            }
-            Button(loc("Abbrechen", "Cancel")) { scan.cancelScan() }.controlSize(.small)
-        }
+        if !model.scannerName.isEmpty { Label(model.scannerName, systemImage: "scanner") }
+        if scan.job?.state == .ready, let cost = scan.job?.recognitionCost { Text(cost) }
     }
 }
 
