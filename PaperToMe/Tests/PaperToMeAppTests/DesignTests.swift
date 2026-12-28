@@ -238,7 +238,9 @@ final class DesignTests: XCTestCase {
         for language in AppLanguage.allCases {
             for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                 let (model, scan) = try makeModels(language, .result)
-                scan.recognitionMode = .off
+                scan.refreshLocalStatus()
+                // Die Art mit dem längsten Text, wenn das Apple-Modell auf diesem Mac verfügbar ist.
+                scan.recognitionMode = scan.localAvailable && language == .de ? .local : .off
                 let view = DesignInspector(selected: 1).environmentObject(model).environmentObject(scan)
                     .environment(\.controlActiveState, .key)
                 let size = CGSize(width: ToMeTokens.inspectorWidth.lowerBound, height: 1300)
@@ -405,6 +407,9 @@ final class DesignTests: XCTestCase {
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
                               styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        // In Tests gibt es kein Programmpaket, sonst stünde ein Ordner anstelle des App-Symbols.
+        let icon = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Support/AppIcon-1024.png")
+        NSApp.applicationIconImage = NSImage(contentsOf: icon.standardizedFileURL)
         window.appearance = NSAppearance(named: appearance)
         window.contentViewController = NSHostingController(rootView: view)
         window.setFrame(CGRect(origin: .zero, size: size), display: false)

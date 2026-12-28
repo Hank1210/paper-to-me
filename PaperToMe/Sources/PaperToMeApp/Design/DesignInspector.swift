@@ -49,30 +49,48 @@ struct DesignInspector: View {
         Section(loc("Inhaltserkennung", "Content Recognition")) {
             ForEach(RecognitionMode.allCases, id: \.self) { mode in
                 let chosen = scan.recognitionMode == mode, available = scan.isAvailable(mode)
-                VStack(alignment: .leading, spacing: 2) {
+                // Die gewählte Art als gefüllter Block mit heller Schrift; grau, wenn sie gerade nicht geht.
+                let filled = chosen && available
+                VStack(alignment: .leading, spacing: 6) {
                     Button { scan.recognitionMode = mode } label: {
                         HStack(alignment: .firstTextBaseline, spacing: ToMeTokens.spacing) {
-                            Image(systemName: chosen ? "largecircle.fill.circle" : "circle").frame(width: 16)
-                                .foregroundStyle(chosen && available ? Color.accentColor : Color.secondary)
-                            Text(mode.label).fontWeight(chosen ? .semibold : .regular)
-                                .foregroundStyle(available ? Color.primary : Color.secondary)
+                            Image(systemName: chosen ? "checkmark.circle.fill" : "circle").frame(width: 16)
+                            Text(mode.label).font(chosen ? .title3.weight(.semibold) : .body)
                             Spacer(minLength: 0)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(!available || scan.isScanning)
+                    // Die gewählte Art nicht sperren: Sie würde beim Scannen ausgegraut.
+                    .disabled(!chosen && (!available || scan.isScanning))
                     .accessibilityAddTraits(chosen ? .isSelected : [])
                     .accessibilityHint(available ? "" : detail(mode))
                     // Außerhalb des Knopfs, damit der Grund einer Sperre nicht mit ausgegraut wird.
-                    if chosen || !available { note(detail(mode)).padding(.leading, 16 + ToMeTokens.spacing) }
+                    if chosen || !available { hint(detail(mode)) }
+                    // Was das für die Seiten heißt; kurz steht es immer in der Statusleiste.
+                    if chosen {
+                        Label {
+                            Text(ScanHints.sharing(scan.effectiveMode)).fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: scan.effectiveMode == .claude ? "icloud.and.arrow.up" : "lock").frame(width: 16)
+                        }
+                        .labelStyle(HintLabelStyle())
+                    }
+                }
+                .foregroundStyle(filled ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary)
+                .padding(chosen ? 10 : 0)
+                .background {
+                    if chosen {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(filled ? Color(nsColor: .selectedContentBackgroundColor) : Color.primary.opacity(0.1))
+                    }
                 }
             }
-            // Was das für die Seiten heißt; kurz steht es immer in der Statusleiste.
-            Label { Text(ScanHints.sharing(scan.effectiveMode)).fixedSize(horizontal: false, vertical: true) } icon: {
-                Image(systemName: scan.effectiveMode == .claude ? "icloud.and.arrow.up" : "lock").foregroundStyle(.primary)
-            }
         }
+    }
+
+    private func hint(_ text: String) -> some View {
+        Text(text).fixedSize(horizontal: false, vertical: true).padding(.leading, 16 + ToMeTokens.spacing)
     }
 
     private func detail(_ mode: RecognitionMode) -> String {
@@ -107,6 +125,13 @@ struct DesignInspector: View {
     private var path: String { (model.storageFolder.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath }
 }
 
+/// Symbol und Text auf derselben Einrückung wie die Auswahl darüber.
+private struct HintLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: ToMeTokens.spacing) { configuration.icon; configuration.title }
+    }
+}
+
 /// Typ, Absender, Bezeichnung und Datum eines Dokuments. Jede Änderung wird sofort gespeichert.
 struct DocumentFields: View {
     @EnvironmentObject private var scan: ScanModel
@@ -115,36 +140,49 @@ struct DocumentFields: View {
     let scanDate: Date
 
     var body: some View {
-        stacked(loc("Typ", "Type")) { title in
-            Picker(title, selection: field(\.typeCode)) {
-                ForEach(scan.typeCatalog) { type in
-                    Text("\(DocumentTypes.displayCode(type.code)) – \(type.isBuiltIn ? DocumentTypes.displayTitle(type) : type.hint)")
-                        .tag(type.code)
-                }
-            }
-        }
-        stacked(loc("Von", "From")) { title in
-            TextField(title, text: field(\.sender), prompt: Text(loc("Absender", "Sender"))).textFieldStyle(.roundedBorder)
-        }
-        stacked(loc("Name", "Name")) { title in
-            TextField(title, text: field(\.title), prompt: Text(loc("z. B. Stromrechnung", "e.g. Electricity bill")))
-                .textFieldStyle(.roundedBorder)
-        }
-        stacked(loc("Datum", "Date")) { title in
-            HStack {
-                DatePicker(title, selection: Binding(
-                    get: { document.documentDate ?? scanDate },
-                    set: { value in scan.updateProposal(at: index) { $0.documentDate = value; $0.dateKind = "manuell" } }),
-                           displayedComponents: .date)
-                if document.documentDate != nil && document.dateKind == "manuell" {
-                    Button(loc("Scandatum", "Scan date")) {
-                        scan.updateProposal(at: index) { $0.documentDate = nil; $0.dateKind = nil }
+        // Eigene getönte Fläche, passend zum Rahmen des gewählten Dokuments: Hier wird der Dateiname gemacht.
+        let open = document.filedName == nil
+        VStack(alignment: .leading, spacing: 14) {
+            Label(open ? loc("Daraus entsteht der Dateiname", "These make up the file name")
+                       : loc("Bereits abgelegt", "Already saved"),
+                  systemImage: open ? "character.cursor.ibeam" : "checkmark.circle")
+                .font(.headline)
+            stacked(loc("Typ", "Type")) { title in
+                Picker(title, selection: field(\.typeCode)) {
+                    ForEach(scan.typeCatalog) { type in
+                        Text("\(DocumentTypes.displayCode(type.code)) – \(type.isBuiltIn ? DocumentTypes.displayTitle(type) : type.hint)")
+                            .tag(type.code)
                     }
-                    .controlSize(.small)
                 }
             }
-            Text(document.dateSource).font(.callout)
+            stacked(loc("Von", "From")) { title in
+                TextField(title, text: field(\.sender), prompt: Text(loc("Absender", "Sender"))).textFieldStyle(.roundedBorder)
+            }
+            stacked(loc("Name", "Name")) { title in
+                TextField(title, text: field(\.title), prompt: Text(loc("z. B. Stromrechnung", "e.g. Electricity bill")))
+                    .textFieldStyle(.roundedBorder)
+            }
+            stacked(loc("Datum", "Date")) { title in
+                HStack {
+                    DatePicker(title, selection: Binding(
+                        get: { document.documentDate ?? scanDate },
+                        set: { value in scan.updateProposal(at: index) { $0.documentDate = value; $0.dateKind = "manuell" } }),
+                               displayedComponents: .date)
+                    if document.documentDate != nil && document.dateKind == "manuell" {
+                        Button(loc("Scandatum", "Scan date")) {
+                            scan.updateProposal(at: index) { $0.documentDate = nil; $0.dateKind = nil }
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                Text(document.dateSource).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .controlSize(.large)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background((open ? Color.accentColor : Color.primary).opacity(open ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 10))
+        .overlay { if open { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2) } }
     }
 
     private func field(_ path: WritableKeyPath<DocumentProposal, String>) -> Binding<String> {
@@ -154,7 +192,7 @@ struct DocumentFields: View {
     /// Beschriftung über dem Feld: Nebeneinander bliebe in der schmalen Spalte zu wenig Platz zum Tippen.
     private func stacked(_ title: String, @ViewBuilder field: (String) -> some View) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.callout.weight(.medium)).accessibilityHidden(true)
+            Text(title).fontWeight(.semibold).accessibilityHidden(true)
             field(title).labelsHidden()
         }
     }

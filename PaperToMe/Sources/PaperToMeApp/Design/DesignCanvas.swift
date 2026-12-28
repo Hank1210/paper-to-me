@@ -19,7 +19,8 @@ struct DesignCanvas: View {
                 content
                     .environment(\.previewScale, zoom.scale)
                     .padding(24)
-                    .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .top)
+                    .frame(maxWidth: .infinity, minHeight: area.size.height,
+                           alignment: scan.job == nil || !model.settings.hasScanner ? .center : .top)
             }
         }
         // Hinweis und Leiste schweben; darunter lässt sich der Inhalt ganz hervorscrollen.
@@ -41,7 +42,7 @@ struct DesignCanvas: View {
 
     @ViewBuilder private var content: some View {
         if !model.settings.hasScanner {
-            message(symbol: "scanner", loc("Es ist noch kein Scanner eingerichtet.", "No scanner has been set up yet.")) {
+            welcome(loc("Es ist noch kein Scanner eingerichtet.", "No scanner has been set up yet.")) {
                 Button(loc("Einrichtung starten", "Start Setup")) { model.showSetupWizard = true }.controlSize(.large)
             }
         } else if let job = scan.job {
@@ -57,8 +58,7 @@ struct DesignCanvas: View {
 
     @ViewBuilder private var start: some View {
         let feeder = scan.effectiveSource == .feeder
-        message(symbol: feeder ? "doc.on.doc" : "doc.viewfinder",
-                feeder ? loc("Legen Sie die Blätter in den Einzug oben am Drucker.", "Put the sheets in the feeder on top of the printer.")
+        welcome(feeder ? loc("Legen Sie die Blätter in den Einzug oben am Drucker.", "Put the sheets in the feeder on top of the printer.")
                        : loc("Legen Sie die erste Seite mit der Schrift nach unten auf das Glas.", "Place the first page face down on the glass.")) {
             Button(loc("PDF oder Bild hinzufügen …", "Add PDF or Image…")) { scan.chooseFiles() }
                 .controlSize(.large)
@@ -70,6 +70,11 @@ struct DesignCanvas: View {
                     .disabled(scan.isScanning)
             }
         }
+    }
+
+    private func welcome(_ text: String, @ViewBuilder actions: () -> some View) -> some View {
+        ToMeEmptyState(icon: NSApp.applicationIconImage, name: "Paper to me",
+                       claim: loc("Scannen, benennen, ablegen", "Scan, name, file"), text: text, actions: actions)
     }
 
     private func message(symbol: String, _ text: String, @ViewBuilder actions: () -> some View) -> some View {
