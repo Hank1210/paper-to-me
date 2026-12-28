@@ -1,0 +1,259 @@
+import AppKit
+import DocKit
+import ScanCore
+import SwiftUI
+import XCTest
+@testable import PaperToMeApp
+
+/// Das neue Fenster-Gerüst: Schalter, Sprache, gemerkte Bereiche und Vorschaubilder. Alles läuft in einem vorübergehenden
+/// Ordner; echte Scans, Einstellungen und der Schlüsselbund bleiben unberührt.
+@MainActor
+final class DesignTests: XCTestCase {
+    private let suite = "PaperToMeDesignTests"
+    private var defaults: UserDefaults!
+    private var folder: URL!
+    private var before = AppLanguage.en
+
+    override func setUp() async throws {
+        before = Localization.current
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("PaperDesignTest-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        Localization.current = before
+        try FileManager.default.removeItem(at: folder)
+    }
+
+    // MARK: Schalter und Sprache
+
+    func testNewDesignIsOffByDefault() {
+        let shell = ToMeShellState(defaults: defaults)
+        XCTAssertFalse(shell.usesNewDesign)
+        XCTAssertTrue(shell.showsSidebar)
+        XCTAssertTrue(shell.showsInspector)
+    }
+
+    func testLaunchArgumentSwitchesDesign() {
+        // Startparameter kommen als Text an.
+        defaults.set("YES", forKey: "toMeNewDesign")
+        XCTAssertTrue(ToMeShellState(defaults: defaults).usesNewDesign)
+        defaults.set("NO", forKey: "toMeNewDesign")
+        XCTAssertFalse(ToMeShellState(defaults: defaults).usesNewDesign)
+    }
+
+    func testRemembersChoices() {
+        let shell = ToMeShellState(defaults: defaults)
+        shell.usesNewDesign = true
+        shell.showsSidebar = false
+        shell.showsInspector = false
+        let next = ToMeShellState(defaults: defaults)
+        XCTAssertTrue(next.usesNewDesign)
+        XCTAssertFalse(next.showsSidebar)
+        XCTAssertFalse(next.showsInspector)
+    }
+
+    func testLanguageAppliesAtOnceAndAfterRestart() {
+        let model = AppModel(settings: AppSettings(defaults: defaults), keychain: keychain)
+        XCTAssertNil(model.languageChoice)
+        for language in AppLanguage.allCases {
+            model.languageChoice = language
+            XCTAssertEqual(model.language, language)
+            XCTAssertEqual(ownAppleLanguages, [language.rawValue])
+            Localization.current = language == .en ? .de : .en
+            XCTAssertEqual(AppModel(settings: AppSettings(defaults: defaults), keychain: keychain).language, language)
+        }
+        model.languageChoice = nil
+        XCTAssertNil(ownAppleLanguages)
+        XCTAssertNil(LanguageStore(defaults: defaults).choice)
+    }
+
+    /// Frühere Versionen schrieben die Sprache des ersten Starts fest. Der Eintrag verschwindet genau einmal: Danach
+    /// kann er aus den Systemeinstellungen stammen.
+    func testRemovesTheOldLanguageEntryOnce() {
+        defaults.set(["fr"], forKey: "AppleLanguages")
+        LanguageStore(defaults: defaults).start()
+        XCTAssertNil(ownAppleLanguages)
+        defaults.set(["fr"], forKey: "AppleLanguages")
+        LanguageStore(defaults: defaults).start()
+        XCTAssertEqual(ownAppleLanguages, ["fr"])
+        XCTAssertEqual(Localization.current, .en)
+    }
+
+    func testKeepsAnEarlierLanguageChoice() {
+        defaults.set("de", forKey: "language")
+        defaults.set(["de"], forKey: "AppleLanguages")
+        LanguageStore(defaults: defaults).start()
+        XCTAssertEqual(ownAppleLanguages, ["de"])
+        XCTAssertEqual(Localization.current, .de)
+    }
+
+    // MARK: Vorschaubilder
+
+    /// Schreibt das Fenster nach build/design-preview: hell und dunkel, Deutsch und Englisch, leer und mit Beispiel-Scan.
+    func testRendersPreviews() async throws {
+        for language in AppLanguage.allCases {
+            for content in Content.allCases {
+                let (model, scan) = try makeModels(language, content)
+                for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                    let file = "\(language.rawValue)-\(name)-\(content.rawValue)"
+                    let picture = try await render(root(model, scan, makeShell()), appearance, ToMeTokens.defaultWindow)
+                    XCTAssertEqual(picture.size, ToMeTokens.defaultWindow, file)
+                    try save(picture, file)
+                }
+            }
+        }
+    }
+
+    /// Die Mindestgröße muss für alle Spalten reichen; sonst macht macOS das Fenster von sich aus größer.
+    func testSmallestWindow() async throws {
+        for content in Content.allCases {
+            let (model, scan) = try makeModels(.de, content)
+            let picture = try await render(root(model, scan, makeShell()), .aqua, ToMeTokens.minimumWindow) { window in
+                XCTAssertEqual(window.contentLayoutRect.size.width, ToMeTokens.minimumWindow.width)
+                let split = try XCTUnwrap(Self.splitView(in: window.contentView))
+                XCTAssertEqual(split.frame.width, ToMeTokens.minimumWindow.width)
+                // Zu hoher Inhalt schöbe Titel und Statusleiste aus dem Fenster.
+                XCTAssertEqual(split.convert(split.bounds, to: nil), window.contentView?.frame, content.rawValue)
+            }
+            try save(picture, "smallest-\(content.rawValue)")
+        }
+    }
+
+    /// Sprache und Design wechseln im offenen Fenster; die Toolbar wird dabei neu aufgebaut.
+    func testSwitchingWhileTheWindowIsOpen() async throws {
+        let (model, scan) = try makeModels(.de, .pages)
+        let shell = makeShell()
+        _ = try await render(root(model, scan, shell), .aqua, ToMeTokens.defaultWindow) { window in
+            for step in 0..<3 {
+                for language in AppLanguage.allCases {
+                    model.languageChoice = language
+                    settle(0.2)
+                }
+                shell.usesNewDesign = false
+                settle(0.2)
+                XCTAssertNil(Self.splitView(in: window.contentView), "Runde \(step)")
+                shell.usesNewDesign = true
+                settle(0.3)
+                XCTAssertNotNil(Self.splitView(in: window.contentView), "Runde \(step)")
+            }
+        }
+    }
+
+    /// Schalter aus: die bisherige Oberfläche, zum Vergleich.
+    func testRendersOldInterface() async throws {
+        for content in Content.allCases {
+            let (model, scan) = try makeModels(.de, content), shell = makeShell()
+            shell.usesNewDesign = false
+            try save(await render(root(model, scan, shell), .aqua, CGSize(width: 760, height: 800)), "old-\(content.rawValue)")
+        }
+    }
+
+    /// Nur die beiden neuen Abschnitte: Der Reiter „Scanner“ würde im Netzwerk suchen.
+    func testRendersSettings() async throws {
+        for language in AppLanguage.allCases {
+            let (model, _) = try makeModels(language, .empty)
+            let view = Form { LanguageSection(); DesignSection(shell: makeShell()) }.formStyle(.grouped).environmentObject(model)
+            try save(await render(view, .aqua, CGSize(width: 720, height: 320)), "\(language.rawValue)-settings")
+        }
+    }
+
+    // MARK: Hilfen
+
+    private enum Content: String, CaseIterable { case empty, pages, result }
+
+    /// Einen Eintrag mit diesem Dienst gibt es nicht.
+    private let keychain = KeychainStore(service: "io.github.papertome.tests", account: "none", label: "Test")
+
+    /// Nur der Eintrag der App, nicht die Sprachen des Systems.
+    private var ownAppleLanguages: [String]? { defaults.persistentDomain(forName: suite)?["AppleLanguages"] as? [String] }
+
+    /// Jedes Testfenster braucht eine eigene Toolbar-Kennung, siehe `toolbarID`.
+    private func makeShell() -> ToMeShellState {
+        let shell = ToMeShellState(defaults: UserDefaults(suiteName: suite)!)
+        shell.usesNewDesign = true
+        shell.showsSidebar = true
+        shell.showsInspector = true
+        shell.toolbarID = UUID().uuidString
+        return shell
+    }
+
+    private func root(_ model: AppModel, _ scan: ScanModel, _ shell: ToMeShellState) -> some View {
+        RootView(shell: shell).environmentObject(model).environmentObject(scan)
+    }
+
+    /// Beispiel-Scan aus erzeugten Seiten; das Ergebnis enthält erfundene Angaben.
+    private func makeModels(_ language: AppLanguage, _ content: Content) throws -> (AppModel, ScanModel) {
+        let place = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let filing = place.appendingPathComponent("Ablage", isDirectory: true)
+        try FileManager.default.createDirectory(at: filing, withIntermediateDirectories: true)
+        let settings = AppSettings(defaults: defaults)
+        settings.useTestScanner = true
+        settings.storageFolder = filing
+        let model = AppModel(settings: settings, keychain: keychain)
+        model.languageChoice = language
+        let store = JobStore(root: place.appendingPathComponent("Auftraege", isDirectory: true))
+        if content != .empty {
+            let job = try store.create(now: Date(timeIntervalSince1970: 1_790_000_000))
+            for number in 1...4 {
+                try store.addPage(to: job.id, jpeg: TestScanner.makePage(text: "Beispiel \(number)", width: 620, height: 877),
+                                  source: .feeder, looksBlank: number == 4)
+            }
+            if content == .result {
+                try store.update(job.id) { job in
+                    job.state = .ready
+                    job.shortID = "a3f9c2"
+                    job.proposals = [
+                        DocumentProposal(firstPage: 1, lastPage: 2, typeCode: "RE", sender: "Stadtwerke", title: "Jahresabrechnung",
+                                         documentDate: Date(timeIntervalSince1970: 1_789_000_000), dateKind: "Rechnungsdatum"),
+                        DocumentProposal(firstPage: 3, lastPage: 3, typeCode: "BR", sender: "Musterverein", title: "Einladung",
+                                         documentDate: nil, dateKind: nil),
+                    ]
+                }
+            }
+        }
+        let scan = ScanModel(app: model, store: store, supportFolder: place)
+        scan.resumeOpenJob()
+        scan.notice = nil
+        XCTAssertEqual(scan.job == nil, content == .empty)
+        return (model, scan)
+    }
+
+    private static func splitView(in view: NSView?) -> NSSplitView? {
+        guard let view else { return nil }
+        return view as? NSSplitView ?? view.subviews.lazy.compactMap { splitView(in: $0) }.first
+    }
+
+    private func settle(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    private func save(_ picture: NSBitmapImageRep, _ name: String) throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../build.noindex/design-preview", isDirectory: true).standardizedFileURL
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try XCTUnwrap(picture.representation(using: .png, properties: [:]))
+            .write(to: folder.appendingPathComponent("\(name).png"))
+    }
+
+    /// Zeichnet in ein Fenster, das nie erscheint: `ImageRenderer` kann Seitenleiste, Inspektor und Toolbar nicht abbilden.
+    private func render(_ view: some View, _ appearance: NSAppearance.Name, _ size: CGSize,
+                        check: (NSWindow) throws -> Void = { _ in }) async throws -> NSBitmapImageRep {
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
+                              styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: appearance)
+        window.contentViewController = NSHostingController(rootView: view)
+        window.setFrame(CGRect(origin: .zero, size: size), display: false)
+        defer { window.close() }
+        // SwiftUI baut Toolbar und Spalten erst in den nächsten Durchläufen auf, das Vorschaubild kommt danach.
+        try await Task.sleep(for: .seconds(0.7))
+        let frame = try XCTUnwrap(window.contentView?.superview)
+        frame.layoutSubtreeIfNeeded()
+        try check(window)
+        let picture = try XCTUnwrap(frame.bitmapImageRepForCachingDisplay(in: frame.bounds))
+        frame.cacheDisplay(in: frame.bounds, to: picture)
+        return picture
+    }
+}

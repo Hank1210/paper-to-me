@@ -44,7 +44,6 @@ struct MainView: View {
             Spacer(minLength: 0)
         }
         .padding(24)
-        .frame(minWidth: 760, minHeight: 560)
         .background(Color(nsColor: .windowBackgroundColor))
         // PDF-Dateien und Bilder ins Fenster ziehen.
         // Dateien aus dem Finder kommen als Datei, Fotos aus der Fotos-App als Bild bzw. Dateiversprechen.

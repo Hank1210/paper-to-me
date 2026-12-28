@@ -20,6 +20,7 @@ let package = Package(
         .target(name: "ScanCore", dependencies: [.product(name: "DocKit", package: "doc-kit")], linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
         // SwiftUI-App, bleibt dünn.
         .executableTarget(name: "PaperToMeApp", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit")]),
+        .testTarget(name: "PaperToMeAppTests", dependencies: ["PaperToMeApp", "ScanCore", .product(name: "DocKit", package: "doc-kit")]),
         .testTarget(name: "ScanCoreTests", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit")]),
     ]
 )

@@ -6,6 +6,7 @@ struct PaperToMeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model: AppModel
     @StateObject private var scan: ScanModel
+    @State private var shell = ToMeShellState()
 
     init() {
         let model = AppModel()
@@ -15,7 +16,7 @@ struct PaperToMeApp: App {
 
     var body: some Scene {
         Window("Paper to me", id: "main") {
-            MainView()
+            RootView(shell: shell)
                 .environmentObject(model)
                 .environmentObject(scan)
                 .onAppear {
@@ -27,10 +28,11 @@ struct PaperToMeApp: App {
         .commands {
             // Genau ein Hauptfenster.
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .sidebar) { ShellCommands(shell: shell) }
         }
 
         Settings {
-            SettingsView()
+            SettingsView(shell: shell)
                 .environmentObject(model)
         }
     }
