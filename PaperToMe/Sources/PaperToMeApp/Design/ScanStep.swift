@@ -55,6 +55,9 @@ extension ScanModel {
         }
     }
 
+    /// Sekunden seit Beginn des Durchgangs bzw. seit der letzten Seite.
+    func seconds(at date: Date) -> Int { max(0, Int(date.timeIntervalSince(runStarted))) }
+
     var canDiscard: Bool { job != nil && !isScanning && !anyFiled }
     var canGoBack: Bool { canDiscard && job?.state != .scanning }
 
@@ -67,7 +70,7 @@ extension ScanModel {
     }
 
     var windowSubtitle: String {
-        guard let job else { return "" }
+        guard let job, !job.pages.isEmpty else { return "" }
         if job.state == .ready, proposals.count > 1 { return loc("\(proposals.count) Dokumente", "\(proposals.count) documents") }
         let kept = job.includedPages.count, excluded = job.pages.count - kept
         return Self.pages(kept) + (excluded > 0 ? loc(", \(excluded) aussortiert", ", \(excluded) set aside") : "")

@@ -8,28 +8,33 @@ struct DesignView: View {
     @EnvironmentObject private var scan: ScanModel
     @Environment(\.openSettings) private var openSettings
     let shell: ToMeShellState
+    let zoom: PageZoom
     @State private var confirmDiscard = false
+    @State private var showLater = false
 
     var body: some View {
         ToMeWindow(state: shell, title: scan.windowTitle, subtitle: scan.windowSubtitle, badge: badge) {
             // Platzhalter, bis die Liste aus dem Ablageordner kommt.
             placeholder(loc("Zuletzt abgelegt", "Recently saved"), loc("Noch keine Dateien", "No files yet")).listStyle(.sidebar)
         } canvas: {
-            // Vorläufig die bisherige Oberfläche. Sie ist höher als die Arbeitsfläche und schöbe sonst die Statusleiste hinaus.
-            GeometryReader { area in
-                ScrollView { MainView(embedded: true).frame(minHeight: area.size.height) }
-            }
+            DesignCanvas(zoom: zoom) { showLater = true }
         } inspector: {
             placeholder(loc("Optionen", "Options"), loc("Noch in der Mitte des Fensters", "Still in the middle of the window"))
         } status: {
-            EmptyView()
+            DesignStatus()
         } statusTools: {
-            EmptyView()
+            if scan.job != nil { ZoomControl(zoom: zoom) }
         }
         // Größe beim ersten Öffnen; danach merkt sich macOS die Größe des Fensters.
         .frame(idealWidth: ToMeTokens.defaultWindow.width, idealHeight: ToMeTokens.defaultWindow.height)
         .toolbar(id: shell.toolbarID) { toolbar }
         .discardDialog(isPresented: $confirmDiscard, scan: scan)
+        .sheet(isPresented: $showLater) {
+            LaterRecognitionView().environmentObject(model).environmentObject(scan)
+        }
+        .sheet(isPresented: $model.showSetupWizard) {
+            SetupWizardView().environmentObject(model).interactiveDismissDisabled()
+        }
         // Für die Menüeinträge: Sie gelten nur, solange dieses Fenster vorn ist.
         .focusedSceneObject(scan)
         .focusedSceneObject(model)
@@ -112,12 +117,20 @@ struct DesignView: View {
     }
 }
 
-/// Seitenleiste und Inspektor im Menü „Darstellung“. Ohne neues Design leer.
+/// Zoom, Seitenleiste und Inspektor im Menü „Darstellung“. Ohne neues Design leer.
 struct ShellCommands: View {
     let shell: ToMeShellState
+    let zoom: PageZoom
 
     var body: some View {
         if shell.usesNewDesign {
+            Button(loc("Vorschauen vergrößern", "Zoom In")) { zoom.zoomIn() }
+                .keyboardShortcut("+")
+                .disabled(!zoom.canZoomIn)
+            Button(loc("Vorschauen verkleinern", "Zoom Out")) { zoom.zoomOut() }
+                .keyboardShortcut("-")
+                .disabled(!zoom.canZoomOut)
+            Divider()
             Button(shell.showsSidebar ? loc("Seitenleiste ausblenden", "Hide Sidebar")
                                       : loc("Seitenleiste einblenden", "Show Sidebar")) { shell.showsSidebar.toggle() }
                 .keyboardShortcut("s", modifiers: [.command, .control])

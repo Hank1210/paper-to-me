@@ -7,6 +7,7 @@ struct PaperToMeApp: App {
     @StateObject private var model: AppModel
     @StateObject private var scan: ScanModel
     @State private var shell = ToMeShellState()
+    @State private var zoom = PageZoom()
 
     init() {
         let model = AppModel()
@@ -16,7 +17,7 @@ struct PaperToMeApp: App {
 
     var body: some Scene {
         Window("Paper to me", id: "main") {
-            RootView(shell: shell)
+            RootView(shell: shell, zoom: zoom)
                 .environmentObject(model)
                 .environmentObject(scan)
                 .onAppear {
@@ -28,7 +29,7 @@ struct PaperToMeApp: App {
         .commands {
             // Genau ein Hauptfenster.
             CommandGroup(replacing: .newItem) { ScanCommands(shell: shell) }
-            CommandGroup(after: .sidebar) { ShellCommands(shell: shell) }
+            CommandGroup(after: .sidebar) { ShellCommands(shell: shell, zoom: zoom) }
         }
 
         Settings {

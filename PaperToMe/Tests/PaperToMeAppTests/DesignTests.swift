@@ -155,6 +155,64 @@ final class DesignTests: XCTestCase {
         for _ in 0..<600 where scan.isScanning { try await Task.sleep(for: .milliseconds(50)) }
     }
 
+    // MARK: Arbeitsfläche
+
+    func testZoomMovesInStepsAndIsRemembered() {
+        let zoom = PageZoom(defaults: defaults)
+        XCTAssertEqual(zoom.scale, 1)
+        zoom.zoomOut()
+        XCTAssertEqual(zoom.scale, 0.75)
+        XCTAssertFalse(zoom.canZoomOut)
+        for _ in 0..<9 { zoom.zoomIn() }
+        XCTAssertEqual(zoom.scale, 3)
+        XCTAssertFalse(zoom.canZoomIn)
+        XCTAssertEqual(PageZoom(defaults: defaults).scale, 3)
+        defaults.set(1.23, forKey: "previewZoom")
+        XCTAssertEqual(PageZoom(defaults: defaults).scale, 1)
+    }
+
+    /// Die übrigen Zustände der Arbeitsfläche als Bild, im kleinsten Fenster.
+    func testRendersCanvasStates() async throws {
+        func picture(_ name: String, _ model: AppModel, _ scan: ScanModel) async throws {
+            try save(await render(root(model, scan, makeShell()), .aqua, ToMeTokens.minimumWindow) { window in
+                let split = try XCTUnwrap(Self.splitView(in: window.contentView))
+                XCTAssertEqual(split.convert(split.bounds, to: nil), window.contentView?.frame, name)
+            }, "canvas-\(name)")
+        }
+        let (model, scan) = try makeModels(.de, .pages)
+        scan.source = .feeder
+        let job = try XCTUnwrap(scan.job)
+        try scan.store.update(job.id) { $0.lastFeederPass = FeederPass(start: 0, count: 4) }
+        let again = ScanModel(app: model, store: scan.store, supportFolder: folder)
+        again.resumeOpenJob()
+        again.offerFolderChoice = true
+        XCTAssertNotNil(again.frontsAwaitingBacks)
+        try await picture("backs-notice", model, again)
+        again.notice = nil
+        again.offerFolderChoice = false
+        PageZoom(defaults: defaults).zoomIn()
+        PageZoom(defaults: defaults).zoomIn()
+        try await picture("zoomed", model, again)
+        defaults.removeObject(forKey: "previewZoom")
+
+        let (other, flow) = try makeModels(.de, .empty)
+        flow.recognitionMode = .off
+        flow.source = .feeder
+        flow.scan()
+        try await picture("scanning", other, flow)
+        XCTAssertTrue(flow.isScanning)
+        for step in [nil, ScanStep.finish, .file(0)] {
+            if let step { flow.perform(step) }
+            for _ in 0..<1200 where flow.isScanning { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        XCTAssertEqual(flow.step, .startNew, flow.notice ?? "")
+        try await picture("filed", other, flow)
+
+        let (unset, none) = try makeModels(.de, .empty)
+        unset.settings.useTestScanner = false
+        try await picture("no-scanner", unset, none)
+    }
+
     // MARK: Vorschaubilder
 
     /// Schreibt das Fenster nach build/design-preview: hell und dunkel, Deutsch und Englisch, leer und mit Beispiel-Scan.
@@ -252,7 +310,7 @@ final class DesignTests: XCTestCase {
     }
 
     private func root(_ model: AppModel, _ scan: ScanModel, _ shell: ToMeShellState) -> some View {
-        RootView(shell: shell).environmentObject(model).environmentObject(scan)
+        RootView(shell: shell, zoom: PageZoom(defaults: defaults)).environmentObject(model).environmentObject(scan)
     }
 
     /// Beispiel-Scan aus erzeugten Seiten; das Ergebnis enthält erfundene Angaben.

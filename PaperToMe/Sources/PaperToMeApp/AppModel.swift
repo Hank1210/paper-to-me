@@ -85,6 +85,7 @@ final class AppModel: ObservableObject {
     // MARK: - Scanner
 
     var scanner: ScannerAddress? { settings.scanner }
+    var scannerName: String { settings.useTestScanner ? loc("Test-Scanner", "Test scanner") : (scanner?.name ?? "") }
     var capabilities: ScannerCapabilities? { settings.scannerCapabilities }
 
     /// Wählt den Scanner, hält das Zertifikat fest und liest seine Fähigkeiten.
