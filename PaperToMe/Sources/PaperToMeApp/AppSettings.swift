@@ -128,16 +128,3 @@ final class AppSettings: @unchecked Sendable {
 enum NameMode: String, CaseIterable {
     case twoDigit, fourDigit, custom
 }
-
-/// Womit der Inhalt erkannt wird (M7).
-enum RecognitionMode: String, CaseIterable {
-    case off, local, claude
-
-    var label: String {
-        switch self {
-        case .off: return loc("Aus", "Off")
-        case .local: return loc("Lokal (Apple)", "Local (Apple)")
-        case .claude: return "Claude"
-        }
-    }
-}

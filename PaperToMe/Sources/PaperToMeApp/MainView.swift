@@ -641,8 +641,8 @@ private struct DocumentCard: View {
                         Text(loc("Hinweis: Die Seiten wurden geändert, die Angaben sind noch die alten.",
                                  "Note: the pages have changed; the details are still the old ones."))
                             .font(.callout)
-                        if scan.recognitionAvailable {
-                            Button(loc("Neu benennen", "Rename")) { scan.renamePending() }
+                        if let mode = scan.renameMode {
+                            Button(loc("Neu benennen", "Rename") + (mode == .local ? loc(" (lokal)", " (local)") : " (Claude)")) { scan.renamePending() }
                                 .controlSize(.small).disabled(scan.isScanning)
                         }
                     }

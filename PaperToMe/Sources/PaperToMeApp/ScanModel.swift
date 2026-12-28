@@ -84,13 +84,16 @@ final class ScanModel: ObservableObject {
     /// Für ausdrückliche Aktionen („Inhalt jetzt erkennen“, „Neu benennen“): die gewählte Art, bei „Aus“ zuerst lokal.
     /// Von „Lokal“ wird nie auf Claude ausgewichen.
     var explicitMode: RecognitionMode? {
-        switch recognitionMode {
-        case .claude: return claudeAvailable ? .claude : nil
-        case .local: return localAvailable ? .local : nil
-        case .off: return localAvailable ? .local : (claudeAvailable ? .claude : nil)
-        }
+        .explicit(selected: recognitionMode, localAvailable: localAvailable, claudeAvailable: claudeAvailable)
     }
     var recognitionAvailable: Bool { explicitMode != nil }
+    /// Womit „Neu benennen“ arbeitet; `nil`, wenn es gerade nicht geht.
+    var renameMode: RecognitionMode? { renameMode(automatic: false) }
+
+    private func renameMode(automatic: Bool) -> RecognitionMode? {
+        .forRenaming(selected: recognitionMode, automatic: automatic, recognizedLocally: job?.recognizedLocally == true,
+                     localAvailable: localAvailable, claudeAvailable: claudeAvailable)
+    }
 
     // MARK: - Start
 
@@ -598,28 +601,27 @@ final class ScanModel: ObservableObject {
         return proposal.pages.compactMap { included.indices.contains($0 - 1) ? included[$0 - 1] : nil }
     }
 
-    /// Neues Dokument ab dieser Seite; danach werden beide Teile neu benannt.
+    /// Neues Dokument ab dieser Seite; danach werden beide Teile neu benannt (nicht bei „Aus“).
     func splitDocument(atPage page: Int) {
         guard let job, let current = job.proposals, let changed = DocumentRanges.split(current, at: page) else { return }
         self.job = try? store.update(job.id) { $0.proposals = changed }
-        renamePending()
+        renamePending(automatic: true)
     }
 
-    /// Zwei beliebige Dokumente verbinden; danach wird das verbundene neu benannt.
+    /// Zwei beliebige Dokumente verbinden; danach wird das verbundene neu benannt (nicht bei „Aus“).
     func mergeDocument(_ index: Int, with other: Int) {
         guard let job, let current = job.proposals,
               let changed = DocumentRanges.merge(current, index, with: other) else { return }
         self.job = try? store.update(job.id) { $0.proposals = changed }
-        renamePending()
+        renamePending(automatic: true)
     }
 
     /// Fragt für jedes Dokument mit geändertem Seitenbereich die Benennung neu an (je ein kleiner Aufruf).
     /// Ohne Schlüssel oder bei Fehlern bleiben die bisherigen Angaben stehen und lassen sich von Hand ändern.
-    func renamePending() {
+    /// `automatic`: nach Trennen oder Verbinden, also ohne dass der Nutzer die Benennung verlangt hat.
+    func renamePending(automatic: Bool = false) {
         refreshLocalStatus()
-        // Lokal erkannte Scans werden lokal neu benannt, nie über Claude.
-        let mode: RecognitionMode? = job?.recognizedLocally == true ? (localAvailable ? .local : nil) : explicitMode
-        guard let job, !isScanning, let mode else { return }
+        guard let job, !isScanning, let mode = renameMode(automatic: automatic) else { return }
         let key = KeychainStore.anthropicAPIKey.read()
         if mode == .claude && key == nil { return }
         let pending = proposals.enumerated().filter { $0.element.needsNaming == true }
