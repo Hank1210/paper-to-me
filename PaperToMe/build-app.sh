@@ -12,8 +12,8 @@ swift build -c release --product PaperToMeApp
 APP="build/Paper to me.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-# Leere Sprachordner: macOS zeigt Menüs und Dialoge dann in der in der App gewählten Sprache (nach Neustart).
-mkdir -p "$APP/Contents/Resources/de.lproj" "$APP/Contents/Resources/en.lproj"
+# Sprachordner: Begründungen für Zugriffe; außerdem zeigt macOS Menüs und Dialoge dann in der Sprache der App (nach Neustart).
+cp -R Support/de.lproj Support/en.lproj "$APP/Contents/Resources/"
 cp "$(swift build -c release --show-bin-path)/PaperToMeApp" "$APP/Contents/MacOS/PaperToMeApp"
 cp Support/PaperToMe-Info.plist "$APP/Contents/Info.plist"
 cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"

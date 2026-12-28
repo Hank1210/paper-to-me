@@ -4,7 +4,9 @@ import ScanCore
 
 /// Gespeicherte Einstellungen. UserDefaults ist threadsicher; der API-Schlüssel liegt im Schlüsselbund.
 final class AppSettings: @unchecked Sendable {
-    private let defaults = UserDefaults.standard
+    let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
     private func decode<T: Decodable>(_ key: String) -> T? {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
@@ -115,11 +117,8 @@ final class AppSettings: @unchecked Sendable {
         set { defaults.set(newValue, forKey: "splitBatch") }
     }
 
-    /// Sprache der Oberfläche; ohne Wahl die Systemsprache.
-    var language: AppLanguage {
-        get { defaults.string(forKey: "language").flatMap(AppLanguage.init(rawValue:)) ?? AppLanguage.systemDefault() }
-        set { defaults.set(newValue.rawValue, forKey: "language") }
-    }
+    /// Sprache der Oberfläche.
+    var language: LanguageStore { LanguageStore(defaults: defaults) }
 
     var hasScanner: Bool { useTestScanner || scanner != nil }
 }

@@ -224,7 +224,7 @@ struct LaterRecognitionView: View {
             }
             return
         }
-        guard let key = KeychainStore.anthropicAPIKey.read() else {
+        guard let key = model.keychain.read() else {
             message = loc("Es ist kein API-Schlüssel gespeichert.", "No API key is stored.")
             return
         }

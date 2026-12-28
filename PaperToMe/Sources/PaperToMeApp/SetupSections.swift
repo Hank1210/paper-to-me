@@ -12,8 +12,9 @@ struct LanguageSection: View {
 
     var body: some View {
         IconSection(loc("Sprache", "Language"), systemImage: "globe") {
-            Picker(loc("Sprache der App", "App language"), selection: $model.language) {
-                ForEach(AppLanguage.allCases, id: \.self) { Text($0.displayName).tag($0) }
+            Picker(loc("Sprache der App", "App language"), selection: $model.languageChoice) {
+                Text(loc("Wie System (Standard)", "Same as system (default)")).tag(AppLanguage?.none)
+                ForEach(AppLanguage.allCases, id: \.self) { Text($0.displayName).tag(Optional($0)) }
             }
             Text(loc("Gilt sofort für die Fenster der App. Die Menüleiste wechselt nach einem Neustart der App. "
                      + "Claude schlägt die Bezeichnung im Dateinamen in dieser Sprache vor.",

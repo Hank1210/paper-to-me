@@ -15,7 +15,9 @@ final class ScanModel: ObservableObject {
     }
 
     private let app: AppModel
-    let store = JobStore()
+    let store: JobStore
+    /// Für das Trennblatt und vorübergehende Kopien.
+    private let supportFolder: URL
 
     @Published private(set) var phase = Phase.idle
     @Published private(set) var job: ScanJob?
@@ -40,19 +42,25 @@ final class ScanModel: ObservableObject {
     @Published private(set) var localStatus: LocalModelStatus = LocalRecognizer.status()
     @Published var splitBatch: Bool { didSet { app.settings.splitBatch = splitBatch } }
 
-    init(app: AppModel) {
+    nonisolated static var defaultSupportFolder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Paper-to-me", isDirectory: true)
+    }
+
+    /// Andere Speicherorte nur für Tests, damit sie keine echten Scans berühren.
+    init(app: AppModel, store: JobStore = JobStore(), supportFolder: URL = ScanModel.defaultSupportFolder) {
         self.app = app
+        self.store = store
+        self.supportFolder = supportFolder
         source = app.settings.scanSource
         recognitionMode = app.settings.recognitionMode
         splitBatch = app.settings.splitBatch
-        Self.removeLeftoverImportFolders()
+        removeLeftoverImportFolders()
     }
 
     /// Vorübergehende Kopien gezogener Fotos, die ein Absturz hinterlassen hat (`Paper-to-me/Import-…`).
-    private static func removeLeftoverImportFolders() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Paper-to-me", isDirectory: true)
-        for url in (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+    private func removeLeftoverImportFolders() {
+        for url in (try? FileManager.default.contentsOfDirectory(at: supportFolder, includingPropertiesForKeys: nil)) ?? []
         where url.lastPathComponent.hasPrefix("Import-") {
             try? FileManager.default.removeItem(at: url)
         }
@@ -291,8 +299,7 @@ final class ScanModel: ObservableObject {
     /// vorübergehende Kopie (die Fotos-App liefert keine Datei, sondern schreibt das Bild erst auf Anfrage).
     /// Die Kopien werden nach dem Hinzufügen gelöscht; die Seiten liegen dann im Auftrag.
     func addDropped(_ providers: [NSItemProvider]) {
-        let temp = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Paper-to-me/Import-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        let temp = supportFolder.appendingPathComponent("Import-\(UUID().uuidString.prefix(8))", isDirectory: true)
         Task { [weak self] in
             var urls: [URL] = []
             for provider in providers {
@@ -509,7 +516,7 @@ final class ScanModel: ObservableObject {
             }
             return
         }
-        guard let key = KeychainStore.anthropicAPIKey.read() else {
+        guard let key = app.keychain.read() else {
             record(jobID: jobID, problem: loc("Es ist kein API-Schlüssel gespeichert.", "No API key is stored."))
             return
         }
@@ -622,7 +629,7 @@ final class ScanModel: ObservableObject {
     func renamePending(automatic: Bool = false) {
         refreshLocalStatus()
         guard let job, !isScanning, let mode = renameMode(automatic: automatic) else { return }
-        let key = KeychainStore.anthropicAPIKey.read()
+        let key = app.keychain.read()
         if mode == .claude && key == nil { return }
         let pending = proposals.enumerated().filter { $0.element.needsNaming == true }
         guard !pending.isEmpty else { return }
@@ -728,10 +735,8 @@ final class ScanModel: ObservableObject {
     /// Trennblatt als PDF erzeugen und in Vorschau öffnen (zum Ausdrucken).
     func openSeparatorSheet() {
         do {
-            let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Paper-to-me", isDirectory: true)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let url = folder.appendingPathComponent(loc("Trennblatt.pdf", "Separator sheet.pdf"))
+            try FileManager.default.createDirectory(at: supportFolder, withIntermediateDirectories: true)
+            let url = supportFolder.appendingPathComponent(loc("Trennblatt.pdf", "Separator sheet.pdf"))
             try SeparatorSheet.pdf().write(to: url, options: .atomic)
             NSWorkspace.shared.open(url)
         } catch {

@@ -21,7 +21,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>de</string>
+	<string>en</string>
 	<key>CFBundleLocalizations</key>
 	<array><string>de</string><string>en</string></array>
 	<key>NSHighResolutionCapable</key>
@@ -29,13 +29,13 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Paper to me verbindet sich mit dem Scanner im lokalen Netzwerk.</string>
+	<string>Paper to me connects to the scanner on your local network.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_uscan._tcp</string>
 		<string>_uscans._tcp</string>
 	</array>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Paper to me legt die gescannten PDFs in einem Ordner unter „Dokumente“ ab.</string>
+	<string>Paper to me saves the scanned PDFs in a folder inside “Documents”.</string>
 </dict>
 </plist>

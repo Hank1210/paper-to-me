@@ -7,26 +7,18 @@ import SwiftUI
 /// Zustand der App. Die Logik liegt in ScanCore; hier wird sie nur verbunden.
 @MainActor
 final class AppModel: ObservableObject {
-    let settings = AppSettings()
+    let settings: AppSettings
     let browser = ScannerBrowser()
-    private let keychain = KeychainStore.anthropicAPIKey
+    let keychain: KeychainStore
     private var cancellables: Set<AnyCancellable> = []
 
     @Published var showSetupWizard = false
 
-    /// Sprache der Oberfläche. Umschalten wirkt sofort auf die Fenster; die Menüleiste (von macOS) nach Neustart.
-    @Published var language: AppLanguage {
-        didSet {
-            settings.language = language
-            Self.apply(language)
-        }
-    }
-
-    static func apply(_ language: AppLanguage) {
-        Localization.current = language
-        // Für Texte von macOS selbst (Menüleiste, Dialoge, Datumsformat) beim nächsten Start.
-        UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
-    }
+    /// Gewählte Sprache, `nil` für „Wie System“. Umschalten wirkt sofort auf die Fenster; die Menüleiste (von macOS)
+    /// nach Neustart.
+    @Published var languageChoice: AppLanguage? { didSet { settings.language.choose(languageChoice) } }
+    /// Die Sprache, die gerade gilt.
+    var language: AppLanguage { Localization.current }
 
     // Scanner
     @Published private(set) var certificateMessage = ""
@@ -58,9 +50,12 @@ final class AppModel: ObservableObject {
     }
     @Published var customTypeEntries: [CustomTypeEntry] { didSet { settings.customTypeEntries = customTypeEntries } }
 
-    init() {
-        language = settings.language
-        Self.apply(settings.language)
+    /// Andere Speicherorte nur für Tests, damit sie keine echten Einstellungen und Schlüssel berühren.
+    init(settings: AppSettings = AppSettings(), keychain: KeychainStore = .anthropicAPIKey) {
+        self.settings = settings
+        self.keychain = keychain
+        settings.language.start()
+        languageChoice = settings.language.choice
         storageFolder = settings.storageFolder
         nameMode = settings.nameMode
         customNameScheme = settings.customNameScheme

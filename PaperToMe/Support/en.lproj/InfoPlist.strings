@@ -1,0 +1,2 @@
+NSLocalNetworkUsageDescription = "Paper to me connects to the scanner on your local network.";
+NSDocumentsFolderUsageDescription = "Paper to me saves the scanned PDFs in a folder inside “Documents”.";
