@@ -91,6 +91,70 @@ final class DesignTests: XCTestCase {
         XCTAssertEqual(Localization.current, .de)
     }
 
+    // MARK: Toolbar
+
+    /// Der ganze Ablauf nur über die Hauptaktion, mit dem Test-Scanner und ohne Inhaltserkennung.
+    func testMainActionLeadsThroughTheScan() async throws {
+        let (model, scan) = try makeModels(.de, .empty)
+        scan.recognitionMode = .off
+        scan.source = .platen
+        XCTAssertEqual(scan.windowTitle, "Paper to me")
+        XCTAssertEqual(scan.windowSubtitle, "")
+        for (step, next) in [(ScanStep.scan, ScanStep.finish), (.finish, .file(0)), (.file(0), .startNew), (.startNew, .scan)] {
+            XCTAssertEqual(scan.step, step)
+            scan.perform(step)
+            for _ in 0..<600 where scan.isScanning { try await Task.sleep(for: .milliseconds(50)) }
+            XCTAssertFalse(scan.isScanning)
+            XCTAssertEqual(scan.step, next, scan.notice ?? "")
+            if next == .finish {
+                XCTAssertTrue(scan.windowTitle.hasPrefix("Scan vom "), scan.windowTitle)
+                XCTAssertEqual(scan.windowSubtitle, "1 Seite")
+            }
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: model.storageFolder.path)
+            .filter { $0.hasSuffix(".pdf") }.count, 1)
+    }
+
+    func testStepsAndTitlesFollowTheScan() throws {
+        let (_, pages) = try makeModels(.en, .pages)
+        XCTAssertEqual(pages.step, .finish)
+        XCTAssertEqual(pages.windowTitle, "Scan from Sep 21, 2026")
+        XCTAssertEqual(pages.windowSubtitle, "3 pages, 1 set aside")
+        XCTAssertTrue(pages.canDiscard)
+        XCTAssertFalse(pages.canGoBack)
+        let (_, result) = try makeModels(.de, .result)
+        XCTAssertEqual(result.step.title, "Alle 2 ablegen")
+        XCTAssertEqual(result.windowTitle, "Scan vom 21.9.2026")
+        XCTAssertEqual(result.windowSubtitle, "2 Dokumente")
+        XCTAssertTrue(result.canGoBack)
+        result.backToPages()
+        XCTAssertEqual(result.step, .finish)
+    }
+
+    /// Gehaltenes ↩ und ↩ in einem Eingabefeld dürfen nichts auslösen, vor allem nichts ablegen.
+    func testReturnKeyIsGuarded() throws {
+        XCTAssertTrue(ScanStep.accepts(nil, editing: true))
+        XCTAssertTrue(ScanStep.accepts(try returnKey(), editing: false))
+        XCTAssertFalse(ScanStep.accepts(try returnKey(), editing: true))
+        XCTAssertFalse(ScanStep.accepts(try returnKey(isRepeat: true), editing: false))
+    }
+
+    /// ↩ kommt bei der Hauptaktion in der Toolbar an, und nur sie ist fest.
+    func testReturnKeyRunsTheMainAction() async throws {
+        let (model, scan) = try makeModels(.de, .result)
+        scan.backToPages()
+        scan.recognitionMode = .off
+        _ = try await render(root(model, scan, makeShell()), .aqua, ToMeTokens.defaultWindow) { window in
+            let identifiers = window.toolbar?.items.map(\.itemIdentifier.rawValue) ?? []
+            for name in ["discard", "back", "add", "settings", "inspector", "main"] {
+                XCTAssertTrue(identifiers.contains(name), "\(name) fehlt in \(identifiers)")
+            }
+            XCTAssertTrue(window.performKeyEquivalent(with: try returnKey()))
+        }
+        XCTAssertEqual(scan.job?.state, .scanned)
+        for _ in 0..<600 where scan.isScanning { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
     // MARK: Vorschaubilder
 
     /// Schreibt das Fenster nach build/design-preview: hell und dunkel, Deutsch und Englisch, leer und mit Beispiel-Scan.
@@ -162,6 +226,12 @@ final class DesignTests: XCTestCase {
     }
 
     // MARK: Hilfen
+
+    private func returnKey(isRepeat: Bool = false) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                       context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                                       isARepeat: isRepeat, keyCode: 36))
+    }
 
     private enum Content: String, CaseIterable { case empty, pages, result }
 

@@ -27,7 +27,7 @@ struct PaperToMeApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             // Genau ein Hauptfenster.
-            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .newItem) { ScanCommands(shell: shell) }
             CommandGroup(after: .sidebar) { ShellCommands(shell: shell) }
         }
 

@@ -7,13 +7,17 @@ struct MainView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var scan: ScanModel
     @Environment(\.openSettings) private var openSettings
+    /// Im neuen Design stehen Kopf, Hauptaktion und Werkzeuge in der Toolbar und fehlen hier.
+    private let embedded: Bool
     @State private var confirmDiscard = false
     @State private var showLater = false
     @State private var dropTargeted = false
 
+    init(embedded: Bool = false) { self.embedded = embedded }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            header
+            if !embedded { header }
             if !model.settings.hasScanner {
                 notConfigured
             } else {
@@ -75,13 +79,7 @@ struct MainView: View {
                 .environmentObject(model)
                 .interactiveDismissDisabled()
         }
-        .confirmationDialog(loc("Diesen Scan verwerfen?", "Discard this scan?"), isPresented: $confirmDiscard) {
-            Button(loc("Verwerfen", "Discard"), role: .destructive) { scan.discard() }
-            Button(loc("Abbrechen", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(loc("Alle \(ScanModel.pages(scan.job?.pages.count ?? 0)) dieses Scans werden gelöscht.",
-                     "All \(ScanModel.pages(scan.job?.pages.count ?? 0)) of this scan will be deleted."))
-        }
+        .discardDialog(isPresented: $confirmDiscard, scan: scan)
     }
 
     // MARK: - Kopf
@@ -293,7 +291,7 @@ struct MainView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(embedded ? nil : .defaultAction)
                 HStack(spacing: 6) {
                     Text(loc("oder", "or")).foregroundStyle(.secondary)
                     Button {
@@ -392,9 +390,11 @@ struct MainView: View {
         let included = job.includedPages.count
         let excluded = job.pages.count - included
         VStack(alignment: .leading, spacing: 12) {
-            Text(loc("\(ScanModel.pages(included)) übernommen", "\(ScanModel.pages(included)) kept")
-                 + (excluded > 0 ? loc(", \(excluded) aussortiert", ", \(excluded) set aside") : ""))
-                .font(.headline)
+            if !embedded {
+                Text(loc("\(ScanModel.pages(included)) übernommen", "\(ScanModel.pages(included)) kept")
+                     + (excluded > 0 ? loc(", \(excluded) aussortiert", ", \(excluded) set aside") : ""))
+                    .font(.headline)
+            }
             PageGrid(job: job)
             if let fronts = scan.frontsAwaitingBacks {
                 backsCard(fronts)
@@ -413,25 +413,31 @@ struct MainView: View {
                 progress
             } else {
                 HStack {
-                    Button(loc("Verwerfen …", "Discard …"), role: .destructive) { confirmDiscard = true }
+                    if !embedded {
+                        Button(loc("Verwerfen …", "Discard …"), role: .destructive) { confirmDiscard = true }
+                    }
                     Spacer()
-                    Button {
-                        scan.chooseFiles()
-                    } label: {
-                        Label(loc("Datei hinzufügen …", "Add file …"), systemImage: "doc.badge.plus")
+                    if !embedded {
+                        Button {
+                            scan.chooseFiles()
+                        } label: {
+                            Label(loc("Datei hinzufügen …", "Add file …"), systemImage: "doc.badge.plus")
+                        }
                     }
                     Button(scan.effectiveSource == .feeder ? loc("Weiter scannen (Einzug)", "Continue scanning (feeder)")
                                                            : loc("Weitere Seite (Flachbett)", "Another page (flatbed)")) {
                         scan.scan()
                     }
-                    Button { scan.finish() } label: {
-                        Label(loc("Fertig", "Done"), systemImage: "checkmark")
-                            .font(.title3.bold())
-                            .frame(minWidth: 140, minHeight: 32)
-                    }
+                    if !embedded {
+                        Button { scan.finish() } label: {
+                            Label(loc("Fertig", "Done"), systemImage: "checkmark")
+                                .font(.title3.bold())
+                                .frame(minWidth: 140, minHeight: 32)
+                        }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
+                    }
                 }
             }
         }
@@ -468,14 +474,14 @@ struct MainView: View {
     @ViewBuilder
     private func processingArea(_ job: ScanJob) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(ScanModel.pages(job.includedPages.count)).font(.headline)
+            if !embedded { Text(ScanModel.pages(job.includedPages.count)).font(.headline) }
             PageGrid(job: job)
             if case .processing(let text) = scan.phase {
                 HStack(spacing: 12) {
                     ProgressView().controlSize(.small)
                     Text(text)
                 }
-            } else {
+            } else if !embedded {
                 HStack {
                     Button(loc("Verwerfen …", "Discard …"), role: .destructive) { confirmDiscard = true }
                     Button(loc("Zurück zu den Seiten", "Back to pages")) { scan.backToPages() }
@@ -496,8 +502,10 @@ struct MainView: View {
         let documents = scan.proposals
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(documents.count > 1 ? loc("Ergebnis: \(documents.count) Dokumente", "Result: \(documents.count) documents")
-                                         : loc("Ergebnis", "Result")).font(.title2.bold())
+                if !embedded {
+                    Text(documents.count > 1 ? loc("Ergebnis: \(documents.count) Dokumente", "Result: \(documents.count) documents")
+                                             : loc("Ergebnis", "Result")).font(.title2.bold())
+                }
                 Spacer()
                 if let cost = recognitionCost(job) {
                     Text(cost).font(.caption).foregroundStyle(.secondary)
@@ -528,7 +536,7 @@ struct MainView: View {
             }
             if case .processing(let text) = scan.phase {
                 HStack(spacing: 12) { ProgressView().controlSize(.small); Text(text) }
-            } else {
+            } else if !embedded {
                 HStack {
                     Button(loc("Verwerfen …", "Discard …"), role: .destructive) { confirmDiscard = true }
                         .disabled(scan.anyFiled)
@@ -596,13 +604,28 @@ struct MainView: View {
             HStack {
                 Button(loc("Im Finder zeigen", "Show in Finder")) { scan.revealFiled() }
                 Spacer()
-                Button(loc("Neuer Scan", "New scan")) { scan.startNew() }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .keyboardShortcut(.defaultAction)
+                if !embedded {
+                    Button(loc("Neuer Scan", "New scan")) { scan.startNew() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .keyboardShortcut(.defaultAction)
+                }
             }
         }
         .card(padding: 20)
+    }
+}
+
+extension View {
+    /// Rückfrage vor dem Verwerfen, für beide Oberflächen gleich.
+    func discardDialog(isPresented: Binding<Bool>, scan: ScanModel) -> some View {
+        confirmationDialog(loc("Diesen Scan verwerfen?", "Discard this scan?"), isPresented: isPresented) {
+            Button(loc("Verwerfen", "Discard"), role: .destructive) { scan.discard() }
+            Button(loc("Abbrechen", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(loc("Alle \(ScanModel.pages(scan.job?.pages.count ?? 0)) dieses Scans werden gelöscht.",
+                     "All \(ScanModel.pages(scan.job?.pages.count ?? 0)) of this scan will be deleted."))
+        }
     }
 }
 
