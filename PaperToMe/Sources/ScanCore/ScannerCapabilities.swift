@@ -23,6 +23,10 @@ public struct ScannerCapabilities: Codable, Equatable, Sendable {
         self.feederCapacity = feederCapacity
     }
 
+    /// Lässt sich der Einzug wählen? Solange die Angaben fehlen, ja: Der Scanner war dann nur noch nicht erreichbar.
+    /// Hat er keinen Einzug, meldet er das beim Scannen.
+    public static func offersFeeder(_ capabilities: ScannerCapabilities?) -> Bool { capabilities?.hasFeeder ?? true }
+
     public static func parse(_ xml: String) -> ScannerCapabilities {
         let feederPart = elementRange("Adf", in: xml).map { String(xml[$0.lowerBound...]) }
         return ScannerCapabilities(

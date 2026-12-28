@@ -8,6 +8,15 @@ public struct ScanRunResult: Sendable {
     public var error: Error?
     public var cancelled: Bool { error is CancellationError }
 
+    /// Hat der Scanner in diesem Durchgang geantwortet?
+    public var scannerAnswered: Bool {
+        guard let error, pagesAdded == 0 else { return true }
+        switch error as? ScanError {
+        case nil, .unreachable, .timeout, .certificateMismatch: return false
+        default: return true
+        }
+    }
+
     /// Text für die Oberfläche. `nil`, wenn alles geklappt hat.
     public var problemMessage: String? {
         guard let error, !cancelled else { return nil }
