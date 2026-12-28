@@ -10,7 +10,6 @@ struct DesignCanvas: View {
     /// Das gewählte Dokument des Ergebnisses.
     let selected: Int?
     let select: (DocumentProposal) -> Void
-    let recognizeLater: () -> Void
     @State private var dropTargeted = false
 
     var body: some View {
@@ -63,12 +62,6 @@ struct DesignCanvas: View {
             Button(loc("PDF oder Bild hinzufügen …", "Add PDF or Image…")) { scan.chooseFiles() }
                 .controlSize(.large)
                 .disabled(scan.isScanning)
-            // Vorläufig hier, bis die Seitenleiste den Eintrag hat.
-            if !scan.laterScans.isEmpty && scan.recognitionAvailable {
-                Button(loc("Später erkennen (\(scan.laterScans.count)) …", "Recognise Later (\(scan.laterScans.count))…"),
-                       action: recognizeLater)
-                    .disabled(scan.isScanning)
-            }
         }
     }
 
@@ -333,13 +326,34 @@ struct FloatingPanel<Content: View>: View {
     }
 }
 
-/// Linke Seite der Statusleiste: Scanner und Kosten der Erkennung.
+/// Linke Seite der Statusleiste: Scanner, Seitenzahl und Kosten der Erkennung. Wird es eng, entfällt zuerst der Scanner.
 struct DesignStatus: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var scan: ScanModel
 
     var body: some View {
+        if scan.job == nil {
+            scanner
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { scanner; details }
+                HStack(spacing: 12) { details }
+                pages
+            }
+        }
+    }
+
+    @ViewBuilder private var scanner: some View {
         if !model.scannerName.isEmpty { Label(model.scannerName, systemImage: "scanner") }
+    }
+
+    /// Seiten, die im PDF landen; der Untertitel oben nennt im Ergebnis die Dokumente.
+    @ViewBuilder private var pages: some View {
+        if let job = scan.job { Text(ScanModel.pages(job.includedPages.count)) }
+    }
+
+    @ViewBuilder private var details: some View {
+        pages
         if scan.job?.state == .ready, let cost = scan.job?.recognitionCost { Text(cost) }
     }
 }

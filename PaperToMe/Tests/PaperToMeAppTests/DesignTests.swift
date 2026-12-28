@@ -249,6 +249,69 @@ final class DesignTests: XCTestCase {
         }
     }
 
+    // MARK: Seitenleiste und Statusleiste
+
+    func testSidebarFollowsTheStorageFolder() throws {
+        let (model, scan) = try makeModels(.de, .empty)
+        scan.refreshLaterScans()
+        XCTAssertEqual(scan.recentFiles, [])
+        let names = try addFiles(to: model.storageFolder)
+        scan.refreshLaterScans()
+        XCTAssertEqual(scan.recentFiles.map(\.lastPathComponent), names)
+        XCTAssertEqual(scan.laterScans.count, 1)
+        // Im Finder gelöscht: Der Klick meldet es, und der Eintrag verschwindet.
+        let gone = scan.recentFiles[0]
+        try FileManager.default.removeItem(at: gone)
+        XCTAssertFalse(scan.stillThere(gone))
+        XCTAssertEqual(scan.recentFiles.map(\.lastPathComponent), Array(names.dropFirst()))
+        XCTAssertTrue(scan.notice?.contains(names[0]) == true)
+    }
+
+    /// Allein gezeichnet: Im ganzen Fenster bleibt die Seitenleiste auf den Bildern leer.
+    func testRendersSidebar() async throws {
+        for language in AppLanguage.allCases {
+            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                let (model, scan) = try makeModels(language, .empty)
+                scan.refreshLocalStatus()
+                scan.recognitionMode = .off
+                try addFiles(to: model.storageFolder)
+                scan.refreshLaterScans()
+                let view = DesignSidebar {}.environmentObject(model).environmentObject(scan)
+                try save(await render(view, appearance, CGSize(width: ToMeTokens.idealSidebarWidth, height: 420)),
+                         "sidebar-\(language.rawValue)-\(name)")
+            }
+        }
+    }
+
+    /// Die längsten Texte in der schmalsten Arbeitsfläche: Abzeichen und Zoom müssen ganz bleiben.
+    func testRendersNarrowStatusBar() async throws {
+        for language in AppLanguage.allCases {
+            let (model, scan) = try makeModels(language, .result, tokens: 12_345)
+            let badge = ToMeBadge(title: loc("Claude, sendet an Anthropic", "Claude, sends to Anthropic"),
+                                  symbol: "icloud.and.arrow.up", help: "", action: {})
+            let view = VStack(spacing: 0) {
+                Spacer()
+                ToMeStatusBar(badge: badge) { DesignStatus() } trailing: { ZoomControl(zoom: PageZoom(defaults: defaults)) }
+            }
+            .environmentObject(model).environmentObject(scan)
+            try save(await render(view, .aqua, CGSize(width: ToMeTokens.minimumCanvasWidth, height: 100)),
+                     "status-\(language.rawValue)")
+        }
+    }
+
+    /// Erfundene Dateien, neueste zuerst.
+    @discardableResult private func addFiles(to folder: URL) throws -> [String] {
+        let names = ["26-09-21_RE_Stadtwerke_Jahresabrechnung_a3f9c2.pdf", "26-09-20_Scan_b71e04.pdf",
+                     "26-09-18_BR_Musterverein_Einladung_zur_Mitgliederversammlung_c0d4e8.pdf"]
+        for (index, name) in names.enumerated() {
+            let url = folder.appendingPathComponent(name)
+            try Data().write(to: url)
+            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_790_000_000 - Double(index) * 1000)],
+                                                  ofItemAtPath: url.path)
+        }
+        return names
+    }
+
     // MARK: Vorschaubilder
 
     /// Schreibt das Fenster nach build/design-preview: hell und dunkel, Deutsch und Englisch, leer und mit Beispiel-Scan.
@@ -350,7 +413,7 @@ final class DesignTests: XCTestCase {
     }
 
     /// Beispiel-Scan aus erzeugten Seiten; das Ergebnis enthält erfundene Angaben.
-    private func makeModels(_ language: AppLanguage, _ content: Content) throws -> (AppModel, ScanModel) {
+    private func makeModels(_ language: AppLanguage, _ content: Content, tokens: Int? = nil) throws -> (AppModel, ScanModel) {
         let place = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let filing = place.appendingPathComponent("Ablage", isDirectory: true)
         try FileManager.default.createDirectory(at: filing, withIntermediateDirectories: true)
@@ -370,6 +433,7 @@ final class DesignTests: XCTestCase {
                 try store.update(job.id) { job in
                     job.state = .ready
                     job.shortID = "a3f9c2"
+                    job.inputTokens = tokens
                     job.proposals = [
                         DocumentProposal(firstPage: 1, lastPage: 2, typeCode: "RE", sender: "Stadtwerke", title: "Jahresabrechnung",
                                          documentDate: Date(timeIntervalSince1970: 1_789_000_000), dateKind: "Rechnungsdatum"),

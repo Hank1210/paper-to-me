@@ -28,6 +28,8 @@ final class ScanModel: ObservableObject {
     @Published private(set) var filed: [URL] = []
     /// Ohne Inhaltserkennung abgelegte Scans im Ablageordner („Später erkennen“).
     @Published private(set) var laterScans: [FiledScan] = []
+    /// Die neuesten Dateien im Ablageordner, für die Seitenleiste.
+    @Published private(set) var recentFiles: [URL] = []
     /// Der Ablageordner war nicht beschreibbar: „Anderen Ordner wählen“ anbieten.
     @Published var offerFolderChoice = false
 
@@ -110,6 +112,7 @@ final class ScanModel: ObservableObject {
     /// Es wird nichts automatisch verarbeitet oder an Claude geschickt; der Nutzer entscheidet.
     func refreshLaterScans() {
         laterScans = LaterRecognition.candidates(in: app.storageFolder, scheme: app.fileNameScheme)
+        recentFiles = RecentFiles.list(in: app.storageFolder)
     }
 
     func resumeOpenJob() {

@@ -11,7 +11,8 @@ struct ToMeStatusBar<Content: View, Trailing: View>: View {
         HStack(spacing: ToMeTokens.spacing) {
             content
             Spacer(minLength: ToMeTokens.spacing)
-            trailing
+            // Wird es eng, kürzt sich links der Text; Bedienelemente und Abzeichen bleiben ganz.
+            trailing.fixedSize()
             if let action = badge.action {
                 Button(action: action) { badgeLabel }.buttonStyle(.plain).help(badge.help)
             } else {
@@ -29,7 +30,7 @@ struct ToMeStatusBar<Content: View, Trailing: View>: View {
     }
 
     private var badgeLabel: some View {
-        Label { Text(verbatim: badge.title) } icon: { Image(systemName: badge.symbol) }.contentShape(Rectangle())
+        Label { Text(verbatim: badge.title) } icon: { Image(systemName: badge.symbol) }.contentShape(Rectangle()).fixedSize()
     }
 }
 

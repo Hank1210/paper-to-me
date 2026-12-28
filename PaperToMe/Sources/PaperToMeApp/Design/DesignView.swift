@@ -16,14 +16,13 @@ struct DesignView: View {
 
     var body: some View {
         ToMeWindow(state: shell, title: scan.windowTitle, subtitle: scan.windowSubtitle, badge: badge) {
-            // Platzhalter, bis die Liste aus dem Ablageordner kommt.
-            placeholder(loc("Zuletzt abgelegt", "Recently saved"), loc("Noch keine Dateien", "No files yet")).listStyle(.sidebar)
+            DesignSidebar { showLater = true }.listStyle(.sidebar)
         } canvas: {
             DesignCanvas(zoom: zoom, selected: selected, select: { document in
                 selectedPage = document.firstPage
                 // Wer ein Dokument anklickt, will seine Angaben sehen.
                 shell.showsInspector = true
-            }) { showLater = true }
+            })
         } inspector: {
             DesignInspector(selected: selected)
         } status: {
@@ -46,12 +45,16 @@ struct DesignView: View {
         .focusedSceneObject(model)
         // Ein neuer Scan beginnt wieder beim ersten Dokument.
         .onChange(of: scan.job?.id) { selectedPage = nil }
+        // Die Seitenleiste zeigt den Stand im Ordner: nach dem Ablegen (auch wenn es nur zum Teil klappt), nach einem anderen
+        // Ordner und nach Änderungen im Finder.
+        .onChange(of: scan.isScanning) { if !scan.isScanning { scan.refreshLaterScans() } }
+        .onChange(of: model.storageFolder) { scan.refreshLaterScans() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // Während „Später erkennen“ offen ist, bleibt dessen Liste stehen.
+            if !showLater { scan.refreshLaterScans() }
+        }
         // Beim Wechsel der Sprache alles neu aufbauen.
         .id(model.language)
-    }
-
-    private func placeholder(_ title: String, _ text: String) -> some View {
-        List { Section(title) { Text(text).foregroundStyle(.secondary) } }
     }
 
     private var selected: Int? { scan.documentIndex(forPage: selectedPage) }
