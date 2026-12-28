@@ -67,6 +67,12 @@ extension ScanModel {
     /// Sekunden seit Beginn des Durchgangs bzw. seit der letzten Seite.
     func seconds(at date: Date) -> Int { max(0, Int(date.timeIntervalSince(runStarted))) }
 
+    /// Das Dokument mit dieser Seite, sonst das erste; `nil` ohne Ergebnis.
+    func documentIndex(forPage page: Int?) -> Int? {
+        guard job?.state == .ready, !proposals.isEmpty else { return nil }
+        return page.flatMap { page in proposals.firstIndex { $0.pages.contains(page) } } ?? 0
+    }
+
     var canDiscard: Bool { job != nil && !isScanning && !anyFiled }
     var canGoBack: Bool { canDiscard && job?.state != .scanning }
 

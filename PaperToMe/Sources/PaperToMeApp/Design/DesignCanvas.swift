@@ -7,6 +7,9 @@ struct DesignCanvas: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var scan: ScanModel
     let zoom: PageZoom
+    /// Das gewählte Dokument des Ergebnisses.
+    let selected: Int?
+    let select: (DocumentProposal) -> Void
     let recognizeLater: () -> Void
     @State private var dropTargeted = false
 
@@ -42,18 +45,11 @@ struct DesignCanvas: View {
                 Button(loc("Einrichtung starten", "Start Setup")) { model.showSetupWizard = true }.controlSize(.large)
             }
         } else if let job = scan.job {
-            VStack(spacing: 24) {
-                // Vorläufig hier, bis der Inspektor sie übernimmt.
-                RecognitionOptions().card()
-                if job.state == .ready { result(job) } else { pages(job) }
-            }
+            if job.state == .ready { result(job) } else { pages(job) }
         } else if !scan.filed.isEmpty {
             filed(scan.filed)
         } else {
-            VStack(spacing: 24) {
-                RecognitionOptions().card()
-                start
-            }
+            start
         }
     }
 
@@ -119,8 +115,16 @@ struct DesignCanvas: View {
                 .card()
                 pages(job)
             } else {
-                ForEach(Array(documents.enumerated()), id: \.element.firstPage) { index, _ in
-                    DocumentCard(index: index, documents: documents, scanDate: job.createdAt)
+                ForEach(Array(documents.enumerated()), id: \.element.firstPage) { index, document in
+                    DocumentCard(index: index, documents: documents, scanDate: job.createdAt, showsFields: false)
+                        .overlay {
+                            if index == selected { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: 2) }
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { select(document) }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityAddTraits(index == selected ? .isSelected : [])
+                        .accessibilityAction(named: loc("Angaben bearbeiten", "Edit details")) { select(document) }
                 }
             }
         }

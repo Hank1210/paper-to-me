@@ -11,15 +11,21 @@ struct DesignView: View {
     let zoom: PageZoom
     @State private var confirmDiscard = false
     @State private var showLater = false
+    /// Erste Seite des gewählten Dokuments: Sie bleibt gleich, wenn sich beim Trennen und Verbinden die Nummern ändern.
+    @State private var selectedPage: Int?
 
     var body: some View {
         ToMeWindow(state: shell, title: scan.windowTitle, subtitle: scan.windowSubtitle, badge: badge) {
             // Platzhalter, bis die Liste aus dem Ablageordner kommt.
             placeholder(loc("Zuletzt abgelegt", "Recently saved"), loc("Noch keine Dateien", "No files yet")).listStyle(.sidebar)
         } canvas: {
-            DesignCanvas(zoom: zoom) { showLater = true }
+            DesignCanvas(zoom: zoom, selected: selected, select: { document in
+                selectedPage = document.firstPage
+                // Wer ein Dokument anklickt, will seine Angaben sehen.
+                shell.showsInspector = true
+            }) { showLater = true }
         } inspector: {
-            placeholder(loc("Optionen", "Options"), loc("Noch in der Mitte des Fensters", "Still in the middle of the window"))
+            DesignInspector(selected: selected)
         } status: {
             DesignStatus()
         } statusTools: {
@@ -38,6 +44,8 @@ struct DesignView: View {
         // Für die Menüeinträge: Sie gelten nur, solange dieses Fenster vorn ist.
         .focusedSceneObject(scan)
         .focusedSceneObject(model)
+        // Ein neuer Scan beginnt wieder beim ersten Dokument.
+        .onChange(of: scan.job?.id) { selectedPage = nil }
         // Beim Wechsel der Sprache alles neu aufbauen.
         .id(model.language)
     }
@@ -45,6 +53,8 @@ struct DesignView: View {
     private func placeholder(_ title: String, _ text: String) -> some View {
         List { Section(title) { Text(text).foregroundStyle(.secondary) } }
     }
+
+    private var selected: Int? { scan.documentIndex(forPage: selectedPage) }
 
     // MARK: Toolbar
 
@@ -86,19 +96,20 @@ struct DesignView: View {
 
     /// Womit der nächste Scan erkannt wird. Steht immer im Fenster, auch bei ausgeblendetem Inspektor.
     private var badge: ToMeBadge {
+        let action = { shell.showsInspector = true }
         switch scan.effectiveMode {
         case .off:
             return ToMeBadge(title: loc("Lokal", "Local"), symbol: "lock",
                              help: loc("Die Scans bleiben auf diesem Mac. Nichts wird an Anthropic gesendet.",
-                                       "The scans stay on this Mac. Nothing is sent to Anthropic."))
+                                       "The scans stay on this Mac. Nothing is sent to Anthropic."), action: action)
         case .local:
             return ToMeBadge(title: loc("Lokal, Apple-Modell", "Local, Apple model"), symbol: "cpu",
                              help: loc("Die Erkennung läuft auf diesem Mac. Nichts wird gesendet.",
-                                       "Recognition runs on this Mac. Nothing is sent."))
+                                       "Recognition runs on this Mac. Nothing is sent."), action: action)
         case .claude:
             return ToMeBadge(title: loc("Claude, sendet an Anthropic", "Claude, sends to Anthropic"), symbol: "icloud.and.arrow.up",
                              help: loc("Die gescannten Seiten werden zur Erkennung an Anthropic (Claude) gesendet.",
-                                       "The scanned pages are sent to Anthropic (Claude) for recognition."))
+                                       "The scanned pages are sent to Anthropic (Claude) for recognition."), action: action)
         }
     }
 }

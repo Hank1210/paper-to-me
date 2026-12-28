@@ -213,6 +213,40 @@ final class DesignTests: XCTestCase {
         try await picture("no-scanner", unset, none)
     }
 
+    // MARK: Inspektor
+
+    /// Die Auswahl hängt an der ersten Seite und bleibt beim Trennen und Verbinden auf dem richtigen Dokument.
+    func testSelectionFollowsSplitAndMerge() throws {
+        let (_, scan) = try makeModels(.de, .result)
+        scan.recognitionMode = .off
+        XCTAssertEqual(scan.documentIndex(forPage: nil), 0)
+        XCTAssertEqual(scan.documentIndex(forPage: 3), 1)
+        scan.splitDocument(atPage: 2)
+        XCTAssertEqual(scan.proposals.count, 3)
+        XCTAssertEqual(scan.documentIndex(forPage: 3), 2)
+        XCTAssertEqual(scan.documentIndex(forPage: 1), 0)
+        scan.mergeDocument(1, with: 2)
+        XCTAssertEqual(scan.proposals.count, 2)
+        XCTAssertEqual(scan.documentIndex(forPage: 3), 1)
+        XCTAssertEqual(scan.documentIndex(forPage: 99), 0)
+        scan.backToPages()
+        XCTAssertNil(scan.documentIndex(forPage: 1))
+    }
+
+    /// Der ganze Inspektor in der schmalsten Breite.
+    func testRendersInspector() async throws {
+        for language in AppLanguage.allCases {
+            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                let (model, scan) = try makeModels(language, .result)
+                scan.recognitionMode = .off
+                let view = DesignInspector(selected: 1).environmentObject(model).environmentObject(scan)
+                    .environment(\.controlActiveState, .key)
+                let size = CGSize(width: ToMeTokens.inspectorWidth.lowerBound, height: 1300)
+                try save(await render(view, appearance, size), "inspector-\(language.rawValue)-\(name)")
+            }
+        }
+    }
+
     // MARK: Vorschaubilder
 
     /// Schreibt das Fenster nach build/design-preview: hell und dunkel, Deutsch und Englisch, leer und mit Beispiel-Scan.

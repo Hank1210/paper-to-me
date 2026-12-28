@@ -108,18 +108,7 @@ struct ScannerSection: View {
         }
 
         IconSection(loc("Scaneinstellungen", "Scan settings"), systemImage: "slider.horizontal.3") {
-            Picker(loc("Auflösung", "Resolution"), selection: Binding(
-                get: { model.settings.resolution },
-                set: { model.settings.resolution = $0; model.objectWillChange.send() })) {
-                Text(loc("200 dpi (kleinere Dateien)", "200 dpi (smaller files)")).tag(200)
-                Text(loc("300 dpi (empfohlen)", "300 dpi (recommended)")).tag(300)
-            }
-            Toggle(loc("In Farbe scannen", "Scan in colour"), isOn: Binding(
-                get: { model.settings.color },
-                set: { model.settings.color = $0; model.objectWillChange.send() }))
-            Toggle(loc("Leere Seiten im Einzug aussortieren", "Set aside blank pages from the feeder"), isOn: Binding(
-                get: { model.settings.removeBlankPages },
-                set: { model.settings.removeBlankPages = $0; model.objectWillChange.send() }))
+            ScanSettingsFields()
             Text(loc("Aussortierte Seiten bleiben sichtbar und lassen sich mit „Doch übernehmen“ zurückholen.", "Pages set aside stay visible and can be brought back with “Keep after all”."))
                 .font(.caption).foregroundStyle(.secondary)
         }
@@ -222,6 +211,41 @@ struct CostSection: View {
 
     private func requests(_ n: Int) -> String {
         n == 1 ? loc("1 Anfrage", "1 request") : loc("\(n) Anfragen", "\(n) requests")
+    }
+}
+
+// MARK: - Scannen
+
+/// Auflösung, Farbe und leere Seiten; in den Einstellungen und im Inspektor dieselben Werte.
+struct ScanSettingsFields: View {
+    @EnvironmentObject private var model: AppModel
+    /// In der schmalen Spalte steht die Beschriftung über der Auswahl, sonst wird diese abgeschnitten.
+    var narrow = false
+
+    var body: some View {
+        if narrow {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(loc("Auflösung", "Resolution")).accessibilityHidden(true)
+                resolution.labelsHidden()
+            }
+        } else {
+            resolution
+        }
+        Toggle(loc("In Farbe scannen", "Scan in colour"), isOn: Binding(
+            get: { model.settings.color },
+            set: { model.settings.color = $0; model.objectWillChange.send() }))
+        Toggle(loc("Leere Seiten im Einzug aussortieren", "Set aside blank pages from the feeder"), isOn: Binding(
+            get: { model.settings.removeBlankPages },
+            set: { model.settings.removeBlankPages = $0; model.objectWillChange.send() }))
+    }
+
+    private var resolution: some View {
+        Picker(loc("Auflösung", "Resolution"), selection: Binding(
+            get: { model.settings.resolution },
+            set: { model.settings.resolution = $0; model.objectWillChange.send() })) {
+            Text(loc("200 dpi (kleinere Dateien)", "200 dpi (smaller files)")).tag(200)
+            Text(loc("300 dpi (empfohlen)", "300 dpi (recommended)")).tag(300)
+        }
     }
 }
 

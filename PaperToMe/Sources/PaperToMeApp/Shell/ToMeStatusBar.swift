@@ -12,8 +12,11 @@ struct ToMeStatusBar<Content: View, Trailing: View>: View {
             content
             Spacer(minLength: ToMeTokens.spacing)
             trailing
-            Label { Text(verbatim: badge.title) } icon: { Image(systemName: badge.symbol) }
-                .help(badge.help)
+            if let action = badge.action {
+                Button(action: action) { badgeLabel }.buttonStyle(.plain).help(badge.help)
+            } else {
+                badgeLabel.help(badge.help)
+            }
         }
         .font(.callout)
         .foregroundStyle(.secondary)
@@ -24,6 +27,10 @@ struct ToMeStatusBar<Content: View, Trailing: View>: View {
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
     }
+
+    private var badgeLabel: some View {
+        Label { Text(verbatim: badge.title) } icon: { Image(systemName: badge.symbol) }.contentShape(Rectangle())
+    }
 }
 
 /// Zeigt, wo gearbeitet wird, etwa „Lokal“. Die Texte liefert die App in ihrer Sprache.
@@ -31,4 +38,6 @@ struct ToMeBadge {
     let title: String
     let symbol: String
     let help: String
+    /// Klick auf das Abzeichen, etwa um die Optionen dazu zu zeigen.
+    var action: (() -> Void)?
 }

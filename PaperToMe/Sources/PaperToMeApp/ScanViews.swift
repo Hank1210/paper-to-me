@@ -44,13 +44,7 @@ struct RecognitionOptions: View {
             Divider()
             OptionRow(systemImage: "rectangle.split.3x1",
                       title: loc("Stapel in einzelne Dokumente trennen", "Split batch into separate documents"),
-                      detail: scan.effectiveMode == .claude
-                        ? loc("Mehrere Schreiben in einem Durchgang werden einzeln abgelegt.",
-                              "Several letters scanned in one go are filed separately.")
-                        : scan.effectiveMode == .local
-                        ? loc("Geht nur mit Claude. Lokal wird alles ein Dokument; mit Schere und „Verbinden“ lässt es sich danach aufteilen.",
-                              "Only with Claude. Locally, everything becomes one document; you can split it afterwards with the scissors.")
-                        : loc("Trennen braucht die Inhaltserkennung mit Claude.", "Splitting needs content recognition with Claude."),
+                      detail: ScanHints.split(scan.effectiveMode),
                       isOn: $scan.splitBatch,
                       enabled: scan.effectiveMode == .claude)
             if scan.effectiveSplit {
@@ -140,23 +134,7 @@ struct RecognitionOptions: View {
     /// Wann Dokumente den Mac verlassen. Trennen schickt nichts zusätzlich; entscheidend ist die Art der Erkennung.
     private var dataSharingHint: some View {
         let sends = scan.effectiveMode == .claude
-        let text: String
-        switch scan.effectiveMode {
-        case .claude:
-            text = loc("Die gescannten Seiten werden zur Erkennung an Anthropic (Claude) gesendet. Mit „Lokal“ oder „Aus“ "
-                       + "bleibt alles auf diesem Mac.",
-                       "The scanned pages are sent to Anthropic (Claude) for recognition. With “Local” or “Off”, "
-                       + "everything stays on this Mac.")
-        case .local:
-            text = loc("Die Erkennung läuft auf diesem Mac. Nichts wird gesendet. Die Qualität der Erkennung ist geringer "
-                       + "als bei externen Modellen; bitte Namen vor dem Ablegen kurz prüfen.",
-                       "Recognition runs on this Mac. Nothing is sent. Recognition quality is lower than with external "
-                       + "models; please check the names briefly before filing.")
-        case .off:
-            text = loc("Die Scans bleiben auf diesem Mac. Nichts wird an Anthropic gesendet.",
-                       "The scans stay on this Mac. Nothing is sent to Anthropic.")
-        }
-        return Label(text, systemImage: sends ? "icloud.and.arrow.up" : "lock")
+        return Label(ScanHints.sharing(scan.effectiveMode), systemImage: sends ? "icloud.and.arrow.up" : "lock")
             .font(.body.weight(.medium))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 10)
@@ -205,6 +183,35 @@ extension ScanJob {
 
 /// Anleitungen rund ums Scannen, für beide Oberflächen gleich.
 enum ScanHints {
+    static func split(_ mode: RecognitionMode) -> String {
+        switch mode {
+        case .claude: loc("Mehrere Schreiben in einem Durchgang werden einzeln abgelegt.",
+                          "Several letters scanned in one go are filed separately.")
+        case .local: loc("Geht nur mit Claude. Lokal wird alles ein Dokument; mit Schere und „Verbinden“ lässt es sich danach aufteilen.",
+                         "Only with Claude. Locally, everything becomes one document; you can split it afterwards with the scissors.")
+        case .off: loc("Trennen braucht die Inhaltserkennung mit Claude.", "Splitting needs content recognition with Claude.")
+        }
+    }
+
+    /// Wann Dokumente den Mac verlassen.
+    static func sharing(_ mode: RecognitionMode) -> String {
+        switch mode {
+        case .claude:
+            return loc("Die gescannten Seiten werden zur Erkennung an Anthropic (Claude) gesendet. Mit „Lokal“ oder „Aus“ "
+                       + "bleibt alles auf diesem Mac.",
+                       "The scanned pages are sent to Anthropic (Claude) for recognition. With “Local” or “Off”, "
+                       + "everything stays on this Mac.")
+        case .local:
+            return loc("Die Erkennung läuft auf diesem Mac. Nichts wird gesendet. Die Qualität der Erkennung ist geringer "
+                       + "als bei externen Modellen; bitte Namen vor dem Ablegen kurz prüfen.",
+                       "Recognition runs on this Mac. Nothing is sent. Recognition quality is lower than with external "
+                       + "models; please check the names briefly before filing.")
+        case .off:
+            return loc("Die Scans bleiben auf diesem Mac. Nichts wird an Anthropic gesendet.",
+                       "The scans stay on this Mac. Nothing is sent to Anthropic.")
+        }
+    }
+
     static var slow: String {
         loc("Der Drucker braucht länger als üblich. Das kommt beim Epson gelegentlich vor: Er hält "
                              + "manchmal einige Minuten an, besonders vor dem ersten Blatt, und macht dann von selbst weiter. "
@@ -252,6 +259,8 @@ struct DocumentCard: View {
     let index: Int
     let documents: [DocumentProposal]
     let scanDate: Date
+    /// Im neuen Design stehen die Felder im Inspektor.
+    var showsFields = true
 
     private var document: DocumentProposal { documents[index] }
     private var count: Int { documents.count }
@@ -287,9 +296,11 @@ struct DocumentCard: View {
                     }
                 }
                 pageStrip
-                ProposalEditor(index: index, proposal: document, scanDate: scanDate)
-                    .disabled(document.filedName != nil)
-                Divider()
+                if showsFields {
+                    ProposalEditor(index: index, proposal: document, scanDate: scanDate)
+                        .disabled(document.filedName != nil)
+                    Divider()
+                }
                 LabeledContent(loc("Dateiname", "File name")) {
                     FileNameText(name: scan.proposedName(at: index))
                 }
@@ -493,7 +504,7 @@ private struct ProposalEditor: View {
                         set: { value in scan.updateProposal(at: index) { $0.documentDate = value; $0.dateKind = "manuell" } }),
                                displayedComponents: .date)
                         .labelsHidden()
-                    Text(dateSource).font(.caption).foregroundStyle(.secondary)
+                    Text(proposal.dateSource).font(.caption).foregroundStyle(.secondary)
                     if proposal.documentDate != nil && proposal.dateKind == "manuell" {
                         Button(loc("Scandatum", "Scan date")) { scan.updateProposal(at: index) { $0.documentDate = nil; $0.dateKind = nil } }
                             .controlSize(.small)
@@ -502,12 +513,15 @@ private struct ProposalEditor: View {
             }
         }
     }
+}
 
-    private var dateSource: String {
-        guard proposal.documentDate != nil else {
+extension DocumentProposal {
+    /// Woher das Datum stammt.
+    var dateSource: String {
+        guard documentDate != nil else {
             return loc("Scandatum – kein Dokumentdatum erkannt", "Scan date – no document date found")
         }
-        switch proposal.dateKind {
+        switch dateKind {
         case "manuell": return loc("von Ihnen geändert", "changed by you")
         case let kind?: return Self.dateKindNames[kind].map { loc(kind, $0) } ?? kind
         case nil: return loc("Dokumentdatum", "Document date")
