@@ -1,3 +1,4 @@
+import DocKit
 import AppKit
 import SwiftUI
 
@@ -112,4 +113,9 @@ struct IconSection<Content: View>: View {
                 .padding(.top, 4)
         }
     }
+}
+
+/// Der Claim der App, in beiden Oberflächen gleich.
+enum AppIdentity {
+    static var claim: String { loc("Scannen. Benennen. Ablegen.", "Scan. Name. File.") }
 }

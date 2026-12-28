@@ -87,7 +87,7 @@ struct MainView: View {
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Paper to me").font(.title.bold())
-                Text(loc("Scannen, benennen, ablegen", "Scan, name, file"))
+                Text(AppIdentity.claim)
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()

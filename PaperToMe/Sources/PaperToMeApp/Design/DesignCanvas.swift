@@ -74,7 +74,7 @@ struct DesignCanvas: View {
 
     private func welcome(_ text: String, @ViewBuilder actions: () -> some View) -> some View {
         ToMeEmptyState(icon: NSApp.applicationIconImage, name: "Paper to me",
-                       claim: loc("Scannen, benennen, ablegen", "Scan, name, file"), text: text, actions: actions)
+                       claim: AppIdentity.claim, text: text, actions: actions)
     }
 
     private func message(symbol: String, _ text: String, @ViewBuilder actions: () -> some View) -> some View {
