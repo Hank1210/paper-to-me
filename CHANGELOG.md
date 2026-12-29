@@ -4,15 +4,15 @@ All notable user-facing changes to Paper to me are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - 2026-12-29
+## [1.0.0] - 2026-12-29
 
 First version published as a download. The changes are compared with version 0.1, which had to be built from source.
 
 ### Added
 
-- Preview of a new window design: recently filed documents in a sidebar, the pages in the middle, all settings in an
-  inspector on the right, and a status bar that shows whether documents stay on your Mac. It is off by default; turn it
-  on under Settings → General → "New design (preview)".
+- New window design, turned on by default: recently filed documents in a sidebar, the pages in the middle, all settings in an
+  inspector on the right, and a status bar that shows whether documents stay on your Mac. To go back to the previous
+  design, turn off "New design" under Settings → General.
 - In the new design: zoom for the previews (⌘+ and ⌘−) and menu commands for "New Scan" (⌘N), "Add File…" (⌘O) and
   "Save" (⌘S).
 - The language setting can follow the language of your Mac. This is the default unless you have chosen a language.
@@ -31,7 +31,8 @@ First version published as a download. The changes are compared with version 0.1
 
 ### Known limits
 
-- The new design has not been tested on macOS 14 yet. If something does not work there, turn it off in Settings.
+- The new design has not been tested on macOS 14 yet. If something does not work there, turn off "New design"
+  under Settings → General.
 - Only the Epson WF-2960 has been tested as a scanner.
 
-[0.2.0]: https://github.com/Hank1210/paper-to-me/releases/tag/v0.2.0
+[1.0.0]: https://github.com/Hank1210/paper-to-me/releases/tag/v1.0.0

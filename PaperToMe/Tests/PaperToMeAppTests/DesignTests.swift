@@ -30,9 +30,9 @@ final class DesignTests: XCTestCase {
 
     // MARK: Schalter und Sprache
 
-    func testNewDesignIsOffByDefault() {
+    func testNewDesignIsOnByDefault() {
         let shell = ToMeShellState(defaults: defaults)
-        XCTAssertFalse(shell.usesNewDesign)
+        XCTAssertTrue(shell.usesNewDesign)
         XCTAssertTrue(shell.showsSidebar)
         XCTAssertTrue(shell.showsInspector)
     }
@@ -47,11 +47,11 @@ final class DesignTests: XCTestCase {
 
     func testRemembersChoices() {
         let shell = ToMeShellState(defaults: defaults)
-        shell.usesNewDesign = true
+        shell.usesNewDesign = false
         shell.showsSidebar = false
         shell.showsInspector = false
         let next = ToMeShellState(defaults: defaults)
-        XCTAssertTrue(next.usesNewDesign)
+        XCTAssertFalse(next.usesNewDesign)
         XCTAssertFalse(next.showsSidebar)
         XCTAssertFalse(next.showsInspector)
     }

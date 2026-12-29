@@ -34,7 +34,7 @@ struct DesignSection: View {
 
     var body: some View {
         IconSection(loc("Design", "Design"), systemImage: "macwindow") {
-            Toggle(loc("Neues Design (Vorschau)", "New design (preview)"), isOn: $shell.usesNewDesign)
+            Toggle(loc("Neues Design", "New design"), isOn: $shell.usesNewDesign)
         }
     }
 }

@@ -34,11 +34,9 @@ Paper to me is the sister app of [PDF to me](https://github.com/Hank1210/pdf-to-
 
 - **German and English user interface.** The app follows the language of your Mac unless you choose one in Settings.
 
-- **New design (preview).** One window with recently filed documents on the left, your pages in the middle and all settings on the right. It is off by default; see [New design](#new-design-preview).
+- **Everything in one window.** Recently filed documents on the left, your pages in the middle and all settings on the right.
 
-## New design (preview)
-
-Version 0.2 contains a new window design that you can try out. Turn it on or off at any time under Settings → General → "New design (preview)". Your scans and settings stay the same.
+## The main window
 
 - **Sidebar:** the latest PDFs from your storage folder, and "Recognise Later…". The app reads the folder and stores no list of its own.
 
@@ -57,7 +55,9 @@ Version 0.2 contains a new window design that you can try out. Turn it on or off
 | ⌘+ / ⌘− | Enlarge or shrink the previews |
 | ⌃⌘S / ⌥⌘I | Show or hide the sidebar / the inspector |
 
-The window of the new design is at least 1100 × 640 points in size.
+The window is at least 1100 × 640 points in size.
+
+If you prefer the previous, simpler window, turn off "New design" under Settings → General. Your scans and settings stay the same; the shortcuts above, except Return, belong to the new design.
 
 ## Recognition modes
 
@@ -116,7 +116,7 @@ Amounts, account numbers and diagnoses never go into file names.
 
 Paper to me is a free community build. It is not notarized by Apple and not available in the App Store. You can also [build it yourself](#building-from-source).
 
-1. Download `Paper-to-me-<version>-Community-macOS.zip` and the matching `.sha256` file from [GitHub Releases](https://github.com/Hank1210/paper-to-me/releases). Versions marked "Pre-release" are previews.
+1. Download `Paper-to-me-<version>-Community-macOS.zip` and the matching `.sha256` file from [GitHub Releases](https://github.com/Hank1210/paper-to-me/releases).
 2. Check the download in Terminal, in the folder that contains both files:
 
    ```sh
