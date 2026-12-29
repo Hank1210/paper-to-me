@@ -1,0 +1,37 @@
+# Changelog
+
+All notable user-facing changes to Paper to me are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.2.0] - 2026-12-29
+
+First version published as a download. The changes are compared with version 0.1, which had to be built from source.
+
+### Added
+
+- Preview of a new window design: recently filed documents in a sidebar, the pages in the middle, all settings in an
+  inspector on the right, and a status bar that shows whether documents stay on your Mac. It is off by default; turn it
+  on under Settings → General → "New design (preview)".
+- In the new design: zoom for the previews (⌘+ and ⌘−) and menu commands for "New Scan" (⌘N), "Add File…" (⌘O) and
+  "Save" (⌘S).
+- The language setting can follow the language of your Mac. This is the default unless you have chosen a language.
+
+### Changed
+
+- The "Rename" button after splitting or joining documents shows whether Claude or the local model is used.
+
+### Fixed
+
+- With recognition set to "Off", splitting or joining documents no longer renames them automatically. Before, pages could
+  be sent to Claude in this case if an API key was stored and Apple's local model was not available.
+- The document feeder can be selected even if the scanner did not answer when the app started. Before, only the flatbed
+  was offered.
+- macOS shows its permission requests in German or English, matching your language. Before, they were always in German.
+
+### Known limits
+
+- The new design has not been tested on macOS 14 yet. If something does not work there, turn it off in Settings.
+- Only the Epson WF-2960 has been tested as a scanner.
+
+[0.2.0]: https://github.com/Hank1210/paper-to-me/releases/tag/v0.2.0

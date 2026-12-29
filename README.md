@@ -32,7 +32,32 @@ Paper to me is the sister app of [PDF to me](https://github.com/Hank1210/pdf-to-
 
 - **Recognize later.** You can rename documents that were filed without recognition afterwards.
 
-- **German and English user interface.**
+- **German and English user interface.** The app follows the language of your Mac unless you choose one in Settings.
+
+- **New design (preview).** One window with recently filed documents on the left, your pages in the middle and all settings on the right. It is off by default; see [New design](#new-design-preview).
+
+## New design (preview)
+
+Version 0.2 contains a new window design that you can try out. Turn it on or off at any time under Settings → General → "New design (preview)". Your scans and settings stay the same.
+
+- **Sidebar:** the latest PDFs from your storage folder, and "Recognise Later…". The app reads the folder and stores no list of its own.
+
+- **Canvas:** pages and documents, with zoom. The bar at the bottom always holds the next step, for example "Scan", "Done" or "Save".
+
+- **Inspector:** file name details of the selected document, recognition mode, scan settings and storage folder.
+
+- **Status bar:** the scanner, the number of pages, and whether documents stay on your Mac.
+
+| Shortcut | What it does |
+| --- | --- |
+| Return | The next step, as shown on the large button |
+| ⌘O | Add a PDF or an image |
+| ⌘S | Save the documents to the storage folder |
+| ⌘N | New scan, after filing |
+| ⌘+ / ⌘− | Enlarge or shrink the previews |
+| ⌃⌘S / ⌥⌘I | Show or hide the sidebar / the inspector |
+
+The window of the new design is at least 1100 × 640 points in size.
 
 ## Recognition modes
 
@@ -89,11 +114,18 @@ Amounts, account numbers and diagnoses never go into file names.
 
 ## Installation
 
-The app is not notarized. The steps below build it yourself; you can also install a zip someone built for you.
+Paper to me is a free community build. It is not notarized by Apple and not available in the App Store. You can also [build it yourself](#building-from-source).
 
-1. Build the app (see [Building from source](#building-from-source)). If you received a zip instead, unpack it.
-2. Move "Paper to me" into Applications.
-3. Open the app. If macOS blocks it, see [If macOS does not open the app](#if-macos-does-not-open-the-app).
+1. Download `Paper-to-me-<version>-Community-macOS.zip` and the matching `.sha256` file from [GitHub Releases](https://github.com/Hank1210/paper-to-me/releases). Versions marked "Pre-release" are previews.
+2. Check the download in Terminal, in the folder that contains both files:
+
+   ```sh
+   shasum -a 256 -c Paper-to-me-<version>-Community-macOS.zip.sha256
+   ```
+
+   Terminal must report `OK`. Do not install the app if the check fails.
+3. Unpack the zip and move "Paper to me" into Applications.
+4. Open the app. If macOS blocks it, see [If macOS does not open the app](#if-macos-does-not-open-the-app).
 
 The setup assistant then walks you through four steps:
 1. Choose the language and the scanner, then make a test scan. The scanner's certificate is pinned at this point.
@@ -102,6 +134,8 @@ The setup assistant then walks you through four steps:
 4. Set up file names and document types.
 
 You can change everything later in Settings (⌘,).
+
+There is no automatic updater. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### If macOS does not open the app
 
@@ -163,7 +197,7 @@ Code shared with [PDF to me](https://github.com/Hank1210/pdf-to-me) (localizatio
 cd PaperToMe
 swift test                 # unit tests; live tests are skipped unless their environment variables are set
 ./build-app.sh             # builds "build/Paper to me.app" with an ad hoc signature
-ditto -c -k --keepParent "build/Paper to me.app" build/Paper-to-me.zip   # zip for distribution
+./make-release.sh          # runs the tests, builds the app, creates the release zip and its .sha256 file
 ```
 
 | Path | Contents |
