@@ -1,4 +1,5 @@
 import AppKit
+import ScanCore
 import SwiftUI
 
 @main
@@ -10,6 +11,7 @@ struct PaperToMeApp: App {
     @State private var zoom = PageZoom()
 
     init() {
+        AnthropicSession.removeOldCache(in: AnthropicSession.defaultCacheFolder)
         let model = AppModel()
         _model = StateObject(wrappedValue: model)
         _scan = StateObject(wrappedValue: ScanModel(app: model))

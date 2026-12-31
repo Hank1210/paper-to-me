@@ -22,9 +22,9 @@ public struct AnthropicKeyChecker: Sendable {
     public static let endpoint = URL(string: "https://api.anthropic.com/v1/models?limit=1")!
     public static let apiVersion = "2026-10-21"
 
-    private let session: URLSession
+    let session: URLSession
 
-    public init(session: URLSession = .shared) {
+    public init(session: URLSession = AnthropicSession.shared) {
         self.session = session
     }
 

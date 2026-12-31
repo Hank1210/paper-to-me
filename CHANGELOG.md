@@ -4,6 +4,18 @@ All notable user-facing changes to Paper to me are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-31
+
+### Security
+
+- Requests to Anthropic are no longer stored in the network cache of macOS. Before, the cache in
+  `~/Library/Caches/io.github.papertome.app/` could contain your API key, the pages sent to Claude and the answers without
+  encryption. The app deletes this old cache when it starts.
+
+### Added
+
+- `PRIVACY.md` describes what is sent and what is stored on your Mac.
+
 ## [1.0.0] - 2026-12-29
 
 First version published as a download. The changes are compared with version 0.1, which had to be built from source.

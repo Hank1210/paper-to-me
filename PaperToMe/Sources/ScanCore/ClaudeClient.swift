@@ -59,7 +59,7 @@ public struct ClaudeClient: Sendable {
     public let ledger: UsageLedger?
     private let sleep: @Sendable (TimeInterval) async throws -> Void
 
-    public init(apiKey: String, session: URLSession = .shared, retryDelays: [TimeInterval] = [5, 30],
+    public init(apiKey: String, session: URLSession = AnthropicSession.shared, retryDelays: [TimeInterval] = [5, 30],
                 timeout: TimeInterval = 180, ledger: UsageLedger? = nil,
                 sleep: @escaping @Sendable (TimeInterval) async throws -> Void = {
                     try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000))
