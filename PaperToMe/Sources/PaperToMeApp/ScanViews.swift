@@ -168,6 +168,10 @@ struct RecognitionMissing: View {
                     scan.recognizeAgain()
                 }
                 .disabled(scan.isScanning)
+            } else if scan.recognitionMode != .claude && scan.claudeAvailable {
+                Text(loc("Um den Inhalt mit Claude zu erkennen, wählen Sie bei der Inhaltserkennung „Claude“.",
+                         "To recognise the content with Claude, choose “Claude” for content recognition."))
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }

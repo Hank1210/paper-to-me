@@ -167,13 +167,13 @@ struct APIKeySection: View {
             }
         }
         Section {
-            Text(loc("Mit dem Schlüssel liest Claude Sonnet 5.5 die gescannten Dokumente und schlägt den Dateinamen vor. "
-                     + "Dafür werden die Scans an Anthropic übertragen. Ohne Schlüssel oder mit ausgeschalteter "
-                     + "Inhaltserkennung verlässt kein Dokument diesen Mac. Einen Schlüssel erhalten Sie unter "
+            Text(loc("Mit dem Schlüssel kann Claude Sonnet 5.5 die gescannten Dokumente lesen und den Dateinamen vorschlagen. "
+                     + "Das geschieht nur, wenn Sie bei der Inhaltserkennung „Claude“ wählen; dann werden die Scans an "
+                     + "Anthropic übertragen. Mit „Lokal“ oder „Aus“ verlässt kein Dokument diesen Mac. Einen Schlüssel erhalten Sie unter "
                      + "console.anthropic.com.",
-                     "With the key, Claude Sonnet 5.5 reads the scanned documents and suggests the file name. "
-                     + "For this, the scans are sent to Anthropic. Without a key, or with content recognition "
-                     + "switched off, no document leaves this Mac. You can get a key at console.anthropic.com."))
+                     "With the key, Claude Sonnet 5.5 can read the scanned documents and suggest the file name. "
+                     + "This happens only if you choose “Claude” for content recognition; the scans are then sent to "
+                     + "Anthropic. With “Local” or “Off”, no document leaves this Mac. You can get a key at console.anthropic.com."))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

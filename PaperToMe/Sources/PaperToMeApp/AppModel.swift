@@ -61,6 +61,7 @@ final class AppModel: ObservableObject {
         customNameScheme = settings.customNameScheme
         customTypeEntries = settings.customTypeEntries
         hasAPIKey = keychain.read() != nil
+        settings.chooseInitialRecognitionMode(hasAPIKey: hasAPIKey, localStatus: LocalRecognizer.status())
         browser.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         browser.$found.sink { [weak self] found in self?.adoptRediscoveredScanner(found) }.store(in: &cancellables)
     }
@@ -233,6 +234,10 @@ final class AppModel: ObservableObject {
             if keychain.save(key) {
                 hasAPIKey = true
                 apiKeyMessage = loc("Der Schlüssel funktioniert und ist im Schlüsselbund gespeichert.", "The key works and is stored in the keychain.")
+                if settings.recognitionMode != .claude {
+                    apiKeyMessage += " " + loc("Um Claude zu nutzen, wählen Sie im Hauptfenster bei der Inhaltserkennung „Claude“.",
+                                               "To use Claude, choose “Claude” for content recognition in the main window.")
+                }
             } else {
                 apiKeyMessage = loc("Der Schlüssel funktioniert, konnte aber nicht im Schlüsselbund gespeichert werden.", "The key works but could not be stored in the keychain.")
             }

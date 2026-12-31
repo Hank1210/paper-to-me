@@ -67,7 +67,7 @@ If you prefer the previous, simpler window, turn off "New design" under Settings
 | **Local** | Apple's on-device language model suggests the name. Requires macOS 27 with Apple Intelligence turned on. Accuracy is lower than with cloud models, so check names before filing. | No | Free |
 | **Claude** | Scanned pages are sent to Anthropic's Claude API. This is the only mode that can split batches. | Yes | Roughly US$0.01 per document, using your own API key |
 
-The app never switches from Local to Claude on its own. The main window always shows which mode is active.
+"Local" is the default. On a Mac that does not support it, the default is "Off". Claude is used only if you choose it; storing an API key does not switch it on. The main window always shows which mode is active.
 
 ## File names
 
@@ -129,7 +129,7 @@ Paper to me is a free community build. It is not notarized by Apple and not avai
 
 The setup assistant then walks you through four steps:
 1. Choose the language and the scanner, then make a test scan. The scanner's certificate is pinned at this point.
-2. Enter your Anthropic API key. You can skip this step.
+2. Enter your Anthropic API key if you want to use Claude. You can skip this step.
 3. Choose the storage folder. The default is `~/Documents/Paper-to-me`.
 4. Set up file names and document types.
 
@@ -169,7 +169,7 @@ ist. So öffnen Sie sie trotzdem:
 
 - **API key.** The key is stored in the macOS Keychain, never in files or logs.
 
-- **What is sent.** Documents are sent to Anthropic only for recognition with Claude, which requires an API key. "Local" sends nothing. "Off" sends nothing automatically; if you start recognition yourself, the app uses the local model, or Claude if the local model is not available and a key is stored.
+- **What is sent.** Documents are sent to Anthropic only for recognition with Claude, which requires an API key. "Local" sends nothing. "Off" sends nothing either. For a file that is already in your storage folder, you can choose Claude separately.
 
 - **No data loss.** Existing files are never overwritten. Deleting always asks first and moves files to the Trash.
 

@@ -18,16 +18,18 @@ The app connects only to these two places. It does not check for updates and doe
 
 You choose how the app recognizes the type, sender, title and date of a document:
 
-- **Off.** Nothing is recognized automatically.
-- **Local (Apple).** Apple's model on your Mac does the work. Nothing is sent. The app never switches from "Local" to
-  Claude on its own.
-- **Claude.** The pages are sent to Anthropic, using your own API key.
+- **Local (Apple).** Apple's model on your Mac does the work. Nothing is sent. This is the default if your Mac supports
+  it.
+- **Off.** Nothing is recognized automatically and nothing is sent. This is the default on other Macs. If you start
+  recognition yourself, the app uses the local model.
+- **Claude.** The pages are sent to Anthropic, using your own API key. While this mode is selected, each scan you finish
+  is sent.
 
-Claude is selected by default, but it is used only once you have stored an API key. From then on, each scan you finish
-is sent to Anthropic until you choose another mode.
+Claude is used only if you choose it. Storing an API key does not switch it on, and the app never switches to it on its
+own. In the window for recognizing files that are already in your storage folder, you can choose Claude for a single
+file, whatever the mode is.
 
-You can also start recognition yourself, even if the mode is "Off". The app then uses the local model if your Mac
-supports it. Otherwise it uses Claude if an API key is stored.
+If you used Claude with version 1.0.1 or earlier, it stays selected after the update.
 
 ### What is sent to Claude
 

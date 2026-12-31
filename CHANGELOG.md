@@ -4,6 +4,16 @@ All notable user-facing changes to Paper to me are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-31
+
+### Changed
+
+- New users start with recognition set to "Local", or "Off" if the Mac does not support it. Before, "Claude" was selected and
+  became active as soon as an API key was stored. Now you choose "Claude" yourself. If you already use Claude, your
+  setting stays the same. If you have not stored an API key, "Local" is now used if your Mac supports it.
+- With recognition set to "Off", the app never suggests or uses Claude. Before, "Recognise content now" and "Rename" used
+  Claude if a key was stored and the local model was not available.
+
 ## [1.0.1] - 2026-12-31
 
 ### Security

@@ -56,6 +56,23 @@ final class DesignTests: XCTestCase {
         XCTAssertFalse(next.showsInspector)
     }
 
+    /// Ein später eingetragener Schlüssel darf nicht von selbst auf Claude umschalten.
+    func testAddingAKeyNeverSwitchesToClaude() {
+        let settings = AppSettings(defaults: defaults)
+        settings.chooseInitialRecognitionMode(hasAPIKey: false, localStatus: .needsMacOS27)
+        XCTAssertEqual(settings.recognitionMode, .off)
+        settings.setupCompleted = true
+        settings.chooseInitialRecognitionMode(hasAPIKey: true, localStatus: .available)
+        XCTAssertEqual(settings.recognitionMode, .off)
+    }
+
+    func testExistingClaudeUsersKeepClaude() {
+        let settings = AppSettings(defaults: defaults)
+        settings.setupCompleted = true
+        settings.chooseInitialRecognitionMode(hasAPIKey: true, localStatus: .available)
+        XCTAssertEqual(settings.recognitionMode, .claude)
+    }
+
     func testLanguageAppliesAtOnceAndAfterRestart() {
         let model = AppModel(settings: AppSettings(defaults: defaults), keychain: keychain)
         XCTAssertNil(model.languageChoice)

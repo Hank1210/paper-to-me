@@ -19,9 +19,10 @@ final class RecognitionModeTests: XCTestCase {
         }
     }
 
-    func testOffRenamesOnRequestPreferringLocal() {
+    /// Auch auf ausdrücklichen Wunsch geht bei „Aus“ nichts an Claude.
+    func testOffRenamesOnRequestOnlyLocally() {
         XCTAssertEqual(renaming(.off, automatic: false, local: true, claude: true), .local)
-        XCTAssertEqual(renaming(.off, automatic: false, local: false, claude: true), .claude)
+        XCTAssertNil(renaming(.off, automatic: false, local: false, claude: true))
         XCTAssertNil(renaming(.off, automatic: false, local: false, claude: false))
     }
 
@@ -32,6 +33,30 @@ final class RecognitionModeTests: XCTestCase {
             XCTAssertNil(renaming(.claude, automatic: automatic, recognizedLocally: true, local: false, claude: true))
             XCTAssertEqual(renaming(.claude, automatic: automatic, recognizedLocally: true, local: true, claude: true), .local)
         }
+    }
+
+    func testOnlyTheChosenModeUsesClaude() {
+        for local in [false, true] {
+            XCTAssertNotEqual(RecognitionMode.explicit(selected: .off, localAvailable: local, claudeAvailable: true), .claude)
+            XCTAssertNotEqual(RecognitionMode.explicit(selected: .local, localAvailable: local, claudeAvailable: true), .claude)
+        }
+    }
+
+    func testNewUsersStartLocallyOrOff() {
+        func initial(_ status: LocalModelStatus) -> RecognitionMode {
+            .initial(legacySwitch: nil, usesClaude: false, localStatus: status)
+        }
+        XCTAssertEqual(initial(.available), .local)
+        XCTAssertEqual(initial(.modelNotReady), .local)
+        for status in [LocalModelStatus.needsMacOS27, .appleIntelligenceOff, .deviceNotEligible] {
+            XCTAssertEqual(initial(status), .off)
+        }
+    }
+
+    func testExistingChoicesAreKept() {
+        XCTAssertEqual(.initial(legacySwitch: nil, usesClaude: true, localStatus: .available), RecognitionMode.claude)
+        XCTAssertEqual(.initial(legacySwitch: true, usesClaude: true, localStatus: .available), RecognitionMode.claude)
+        XCTAssertEqual(.initial(legacySwitch: false, usesClaude: true, localStatus: .available), RecognitionMode.off)
     }
 
     func testClaudeStillRenamesAutomatically() {

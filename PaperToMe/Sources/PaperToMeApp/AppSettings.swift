@@ -100,16 +100,18 @@ final class AppSettings: @unchecked Sendable {
         set { defaults.set(newValue.rawValue, forKey: "scanSource") }
     }
 
-    var recognizeContent: Bool {
-        get { defaults.object(forKey: "recognizeContent") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "recognizeContent") }
-    }
-
-    /// Aus, lokal (Apple) oder Claude. Ohne Eintrag aus dem früheren Schalter „Inhalt erkennen“.
+    /// Aus, lokal (Apple) oder Claude. Den ersten Wert legt `chooseInitialRecognitionMode` fest.
     var recognitionMode: RecognitionMode {
         get { defaults.string(forKey: "recognitionMode").flatMap(RecognitionMode.init(rawValue:))
-              ?? (recognizeContent ? .claude : .off) }
+              ?? .off }
         set { defaults.set(newValue.rawValue, forKey: "recognitionMode") }
+    }
+
+    /// Einmal beim Start. Die Wahl wird gleich gespeichert, damit ein später eingetragener Schlüssel sie nicht ändert.
+    func chooseInitialRecognitionMode(hasAPIKey: Bool, localStatus: LocalModelStatus) {
+        guard defaults.string(forKey: "recognitionMode").flatMap(RecognitionMode.init(rawValue:)) == nil else { return }
+        recognitionMode = .initial(legacySwitch: defaults.object(forKey: "recognizeContent") as? Bool,
+                                   usesClaude: setupCompleted && hasAPIKey, localStatus: localStatus)
     }
 
     var splitBatch: Bool {

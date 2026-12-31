@@ -104,7 +104,7 @@ struct LaterRecognitionView: View {
         .onAppear {
             scan.refreshLaterScans()
             scan.refreshLocalStatus()
-            engine = scan.explicitMode ?? (scan.localAvailable ? .local : .claude)
+            engine = scan.explicitMode ?? .local
         }
         .confirmationDialog(loc("Diese Datei in den Papierkorb legen?", "Move this file to the Trash?"),
                             isPresented: Binding(get: { confirmTrash != nil }, set: { if !$0 { confirmTrash = nil } }),
