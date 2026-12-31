@@ -165,15 +165,17 @@ ist. So öffnen Sie sie trotzdem:
 
 ## Privacy and security
 
-- **Scanner connection.** The app talks only to the scanner whose self-signed certificate was pinned during setup (SHA-256 of the leaf certificate).
+- **Scanner connection.** With an encrypted connection, the app talks only to the scanner whose self-signed certificate was pinned at the first contact (SHA-256 of the leaf certificate). Some scanners only offer an unencrypted connection.
 
 - **API key.** The key is stored in the macOS Keychain, never in files or logs.
 
-- **What is sent.** Documents are sent only when the mode is "Claude". "Off" and "Local" send nothing.
+- **What is sent.** Documents are sent to Anthropic only for recognition with Claude, which requires an API key. "Local" sends nothing. "Off" sends nothing automatically; if you start recognition yourself, the app uses the local model, or Claude if the local model is not available and a key is stored.
 
 - **No data loss.** Existing files are never overwritten. Deleting always asks first and moves files to the Trash.
 
 - **Diagnostic log.** The log at `~/Library/Logs/Paper-to-me/scanner.log` records requests and status codes. It never records document content.
+
+Details are in [PRIVACY.md](PRIVACY.md).
 
 ## Troubleshooting
 
