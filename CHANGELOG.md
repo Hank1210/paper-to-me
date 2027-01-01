@@ -4,7 +4,7 @@ All notable user-facing changes to Paper to me are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.1] - 2027-01-01
 
 ### Changed
 
