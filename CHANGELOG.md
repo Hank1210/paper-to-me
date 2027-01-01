@@ -4,6 +4,13 @@ All notable user-facing changes to Paper to me are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- New menu "to-me Family": opens the other to-me apps on your Mac, also the ones inside Utility to me. If an app is
+  missing, "Learn More" opens its page on GitHub in your browser.
+
 ## [1.1.1] - 2027-01-01
 
 ### Changed

@@ -1,5 +1,5 @@
 {
-  "originHash" : "8ad203bd35a00ed9536f9a8d3539beb47950905a9bfd1416162a1ed0f477354b",
+  "originHash" : "b2562d4ebbab40e4367b5cff6cd3521608ce6f2b37982eb045e07d7ad5e9f32a",
   "pins" : [
     {
       "identity" : "doc-kit",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Hank1210/to-me-kit.git",
       "state" : {
-        "revision" : "2bd666f6444fe5639270204ee8962adef71946da",
-        "version" : "1.0.1"
+        "revision" : "c90eb10c1e93df82f42b56b101b4631592a05ae4",
+        "version" : "1.1.0"
       }
     }
   ],

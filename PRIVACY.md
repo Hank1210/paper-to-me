@@ -14,6 +14,9 @@ The app connects only to these two places. It does not check for updates and doe
 - **Anthropic, only for Claude.** The app connects to `api.anthropic.com` when you check your API key and when content
   is recognized with Claude. Checking the key does not send any document.
 
+The "to-me Family" menu looks for the other to-me apps only on your Mac. If one is missing, "Learn More" opens its page on
+GitHub in your default browser, and only when you click it.
+
 ## Content recognition
 
 You choose how the app recognizes the type, sender, title and date of a document:

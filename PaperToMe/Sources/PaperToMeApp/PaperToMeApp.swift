@@ -1,4 +1,5 @@
 import AppKit
+import DocKit
 import ScanCore
 import SwiftUI
 import ToMeKit
@@ -10,6 +11,7 @@ struct PaperToMeApp: App {
     @StateObject private var scan: ScanModel
     @State private var shell = ToMeShellState()
     @State private var zoom = PageZoom()
+    @State private var family = ToMeFamily()
 
     init() {
         AnthropicSession.removeOldCache(in: AnthropicSession.defaultCacheFolder)
@@ -33,6 +35,9 @@ struct PaperToMeApp: App {
             // Genau ein Hauptfenster.
             CommandGroup(replacing: .newItem) { ScanCommands(shell: shell) }
             CommandGroup(after: .sidebar) { ShellCommands(shell: shell, zoom: zoom) }
+            CommandMenu(loc("to-me-Familie", "to-me Family")) {
+                ToMeFamilyMenu(family: family, learnMore: loc("Mehr erfahren", "Learn More"))
+            }
         }
 
         Settings {
