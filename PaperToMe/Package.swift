@@ -12,6 +12,9 @@ let package = Package(
         // Gemeinsamer Code mit PDF to me (Lokalisierung, Texterkennung, Textebene).
         // Lokal mitentwickeln: swift package edit doc-kit --path ../../doc-kit
         .package(url: "https://github.com/Hank1210/doc-kit.git", from: "1.0.0"),
+        // Gemeinsames Fenster-Gerüst der to-me-Apps.
+        // Lokal mitentwickeln: swift package edit to-me-kit --path ../../to-me-kit
+        .package(url: "https://github.com/Hank1210/to-me-kit.git", from: "1.0.1"),
     ],
     targets: [
         // Die gesamte Logik, testbar und ohne Oberfläche.
@@ -19,8 +22,8 @@ let package = Package(
         // auch auf älteren Systemen startet. Genutzt wird es nur hinter `#available(macOS 27, *)`.
         .target(name: "ScanCore", dependencies: [.product(name: "DocKit", package: "doc-kit")], linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
         // SwiftUI-App, bleibt dünn.
-        .executableTarget(name: "PaperToMeApp", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit")]),
-        .testTarget(name: "PaperToMeAppTests", dependencies: ["PaperToMeApp", "ScanCore", .product(name: "DocKit", package: "doc-kit")]),
+        .executableTarget(name: "PaperToMeApp", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit"), .product(name: "ToMeKit", package: "to-me-kit")]),
+        .testTarget(name: "PaperToMeAppTests", dependencies: ["PaperToMeApp", "ScanCore", .product(name: "DocKit", package: "doc-kit"), .product(name: "ToMeKit", package: "to-me-kit")]),
         .testTarget(name: "ScanCoreTests", dependencies: ["ScanCore", .product(name: "DocKit", package: "doc-kit")]),
     ]
 )

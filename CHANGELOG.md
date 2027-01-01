@@ -4,6 +4,14 @@ All notable user-facing changes to Paper to me are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The start view looks like in the other to-me apps: the tagline is smaller and the line of text below it is gray.
+- The window framework now comes from [ToMeKit](https://github.com/Hank1210/to-me-kit), the package shared by the to-me
+  apps.
+
 ## [1.1.0] - 2026-12-31
 
 ### Changed

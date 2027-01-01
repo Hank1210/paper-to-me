@@ -1,6 +1,7 @@
 import AppKit
 import ScanCore
 import SwiftUI
+import ToMeKit
 
 @main
 struct PaperToMeApp: App {

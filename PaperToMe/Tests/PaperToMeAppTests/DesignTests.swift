@@ -2,6 +2,7 @@ import AppKit
 import DocKit
 import ScanCore
 import SwiftUI
+import ToMeKit
 import XCTest
 @testable import PaperToMeApp
 

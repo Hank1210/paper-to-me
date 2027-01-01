@@ -1,6 +1,7 @@
 import DocKit
 import ScanCore
 import SwiftUI
+import ToMeKit
 
 /// Neues Design: füllt das gemeinsame Fenster-Gerüst mit den Inhalten von Paper to me.
 struct DesignView: View {

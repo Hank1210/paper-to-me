@@ -1,5 +1,5 @@
 {
-  "originHash" : "5b9f2f4d4f2382f0389be5dc20b91550320a3f1f9cfc1f3229e59f129494997f",
+  "originHash" : "8ad203bd35a00ed9536f9a8d3539beb47950905a9bfd1416162a1ed0f477354b",
   "pins" : [
     {
       "identity" : "doc-kit",
@@ -7,6 +7,15 @@
       "location" : "https://github.com/Hank1210/doc-kit.git",
       "state" : {
         "revision" : "974948cf341accd0f16ee19f6cb55efacc667672",
+        "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "to-me-kit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Hank1210/to-me-kit.git",
+      "state" : {
+        "revision" : "2bd666f6444fe5639270204ee8962adef71946da",
         "version" : "1.0.1"
       }
     }

@@ -1,6 +1,7 @@
 import DocKit
 import ScanCore
 import SwiftUI
+import ToMeKit
 
 /// Arbeitsfläche: je nach Stand Anleitung, Seiten, Ergebnis oder „Abgelegt“ auf grauer Fläche.
 struct DesignCanvas: View {

@@ -1,6 +1,7 @@
 import DocKit
 import ScanCore
 import SwiftUI
+import ToMeKit
 
 /// Rechte Spalte: Angaben zum gewählten Dokument und die Einstellungen für Erkennung, Stapel, Scannen und Ablage.
 struct DesignInspector: View {

@@ -1,6 +1,7 @@
 import DocKit
 import ScanCore
 import SwiftUI
+import ToMeKit
 
 /// Einstellungen (⌘,).
 struct SettingsView: View {
